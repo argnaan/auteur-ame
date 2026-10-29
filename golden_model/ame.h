@@ -15,7 +15,7 @@
 #define MIN_BLOCK_SIZE          16   // minimum number of block size 
 
 // derived parameters
-#define N_SCALE_PER_REG (AME_NELEM*MAX_PACK_FACTOR / MIN_BLOCK_SIZE)   // max number of scale per register
+#define NR_BLOCKS ((AME_N * MAX_PACK_FACTOR) / MIN_BLOCK_SIZE) // number of blocks in a matrix register row
 
 typedef struct {
     int size;
@@ -25,13 +25,13 @@ typedef struct {
 } datatype_reg_t;
 
 typedef struct {
-    int             data[AME_NELEM*MAX_PACK_FACTOR];
-    int             scale[N_SCALE_PER_REG];
+    int             data[AME_N][AME_N*MAX_PACK_FACTOR];
+    int             scale[AME_N][NR_BLOCKS];
     datatype_reg_t  datatype;
 } mat_reg_t;
 
 typedef struct {
-    int             data[AME_NELEM];
+    int             data[AME_N][AME_N];
     datatype_reg_t  datatype;
 } acc_reg_t;
 
@@ -45,7 +45,7 @@ typedef struct {
 void ame_msettype(mat_reg_t *mreg, int datatype_code);
 void ame_asettype(acc_reg_t *areg, int datatype_code);
 void ame_mzero_2d_acc(acc_reg_t *areg);
-void ame_mld_st(mat_reg_t *mreg, int *mem_ptr, int stride);
+void ame_mls_1r(mat_reg_t *mreg, int *mem_ptr, int stride);
 void ame_mst_st(mat_reg_t *mreg, int *mem_ptr, int stride);
 void ame_mmove_m_a(mat_reg_t *mreg, acc_reg_t *areg);
 void ame_mmulbtacc_2d(acc_reg_t *acc, mat_reg_t *ms1, mat_reg_t *ms2);
