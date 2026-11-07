@@ -1,0 +1,19 @@
+
+package: 
+  name: auteur-ame
+
+dependencies:
+  common_cells: { git: "https://github.com/pulp-platform/common_cells.git", version: "1.39.0" }
+
+export_include_dirs:
+  - hw/include
+
+sources:
+  files:
+    - hw/auteur_pkg.sv
+    - hw/auteur_ame_dotp.sv 
+    - hw/auteur_ame_packer.sv
+    - hw/auteur_ame_unpacker.sv
+    - hw/auteur_ame_ce.sv
+    - hw/auteur_ame_acc_regs.sv
+    - hw/auteur_ame_datapath.sv

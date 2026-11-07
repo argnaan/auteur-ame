@@ -5,7 +5,6 @@
 void matmul_1x1(int *test_C, int *test_A, int *test_B, ame_state_t *ame_state);
 void matmul_2x2(int *test_C, int *test_A, int *test_B, ame_state_t *ame_state);
 
-
 void matmul_ame(int *test_C, int *test_A, int *test_B, ame_state_t *ame_state){
     MATMUL_FUNC(test_C, test_A, test_B, ame_state);
 }
