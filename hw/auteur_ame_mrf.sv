@@ -1,3 +1,10 @@
+// Copyright 2026 ETH Zurich and University of Bologna.
+// Solderpad Hardware License, Version 0.51, see LICENSE for details.
+// SPDX-License-Identifier: SHL-0.51
+
+// Author: Andrea Argnani
+
+
 module auteur_ame_mrf
 #(
     parameter int unsigned NrMRegs = 16,        // AME_NUM_M_REGS
@@ -17,14 +24,12 @@ module auteur_ame_mrf
     input logic [NrMRegsWidth-1:0] w_sel_i,
     output logic [NrRows-1:0][WideWordWidth-1:0] w_data_o,
 
-    // Read port to acc_rf
-    input logic [NrMRegsWidth-1:0] mat_r_sel_i,
-    output logic [NrRows-1:0][WideWordWidth-1:0] mat_r_data_o,
-
-    // Write port from acc_rf
-    input logic mat_w_valid_i,
-    input logic [NrMRegsWidth-1:0] mat_w_sel_i,
+    // Read/Write port for move and zero
+    input logic                                 mat_w_valid_i,
+    input logic                                 mat_zero_valid_i,       
+    input logic [NrMRegsWidth-1:0]              mat_sel_i,
     input logic [NrRows-1:0][WideWordWidth-1:0] mat_w_data_i,
+    output logic [NrRows-1:0][WideWordWidth-1:0] mat_r_data_o,
 
     // Read port to LSU
     input logic [NrMRegsWidth-1:0] lsu_r_sel_i,
@@ -34,10 +39,6 @@ module auteur_ame_mrf
     input logic lsu_w_valid_i,
     input logic [NrMRegsWidth-1:0] lsu_w_sel_i,
     input logic [NrRows-1:0][WideWordWidth-1:0] lsu_w_data_i,
-
-    // zero port
-    input logic                     zero_valid_i,
-    input logic [NrMRegsWidth-1:0]  zero_sel_i
 );
 
 // MEMORY 
@@ -56,16 +57,28 @@ end
 // read logic
 assign x_data_o = mem_q[x_sel_i];
 assign w_data_o = mem_q[w_sel_i];
-assign mat_r_data_o = mem_q[mat_r_sel_i];
+assign mat_r_data_o = mem_q[mat_sel_i];
 assign lsu_r_data_o = mem_q[lsu_r_sel_i];
 
 // write logic
 always_comb begin : mem_write
     mem_d = mem_q;
-    if( mat_w_valid_i ) mem_d[mat_w_sel_i] = mat_w_data_i;
+    if( mat_w_valid_i ) mem_d[mat_sel_i] = mat_w_data_i;
     if( lsu_w_valid_i ) mem_d[lsu_w_sel_i] = lsu_w_data_i;
-    if( zero_valid_i  ) mem_d[zero_sel_i] = '0;
+    if( mat_zero_valid_i  ) mem_d[mat_sel_i] = '0;
 end
 
+// check for write conflicts
+assert property (@(posedge clk_i) disable iff (!rst_ni)
+    !(mat_w_valid_i && mat_zero_valid_i))
+    else $error("MRF: write conflict between move/zero in m%0d", mat_sel_i);
+
+assert property (@(posedge clk_i) disable iff (!rst_ni)
+    !(mat_w_valid_i && lsu_w_valid_i  && mat_sel_i == lsu_w_sel_i))
+    else $error("MRF: write conflict between mat/lsu in m%0d", mat_sel_i);
+
+assert property (@(posedge clk_i) disable iff (!rst_ni)
+    !(mat_w_valid_i && mat_zero_valid_i && mat_sel_i == lsu_w_sel_i))
+    else $error("MRF: write conflict between mat/zero in m%0d", mat_sel_i); 
 
 endmodule

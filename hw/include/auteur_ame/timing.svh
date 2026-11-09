@@ -2,6 +2,7 @@
 // Solderpad Hardware License, Version 0.51, see LICENSE for details.
 // SPDX-License-Identifier: SHL-0.51
 
+// Author: Andrea Belano
 
 `define AUTEUR_PIPE(__pipe_name, __depth, __dtype, __data_in, __data_out, __valid)                                  \
   typedef __dtype __pipe_name``_stages_t;                                                                           \

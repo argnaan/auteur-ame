@@ -2,6 +2,8 @@
 // Solderpad Hardware License, Version 0.51, see LICENSE for details.
 // SPDX-License-Identifier: SHL-0.51
 
+// Author: Andrea Belano
+
 package auteur_pkg;
   typedef struct {
     bit          is_signed;

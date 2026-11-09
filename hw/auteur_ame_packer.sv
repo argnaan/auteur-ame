@@ -2,8 +2,10 @@
 // Solderpad Hardware License, Version 0.51, see LICENSE for details.
 // SPDX-License-Identifier: SHL-0.51
 
+// Author: Andrea Belano
+
 module auteur_packer
-  import auteur_pkg::*;
+  import auteur_ame_pkg::*;
 #(
   parameter int unsigned  NrIn = 1,
   parameter int unsigned  NrMaxJoins = 1,

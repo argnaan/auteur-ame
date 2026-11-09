@@ -11,7 +11,7 @@
 // CORE-V-XIF Package
 // Contributor: Moritz Imfeld <moimfeld@student.ethz.ch>
 
-// copied from cv32e40px repo
+// copied from cv32e40px repository
 
 package cv32e40px_core_v_xif_pkg;
 

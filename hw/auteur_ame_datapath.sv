@@ -1,7 +1,14 @@
+// Copyright 2026 ETH Zurich and University of Bologna.
+// Solderpad Hardware License, Version 0.51, see LICENSE for details.
+// SPDX-License-Identifier: SHL-0.51
+
+// Author: Andrea Argnani
+
+
 `include "auteur/timing.svh"
 
 module auteur_ame_datapath
-  import auteur_pkg::*;
+  import auteur_ame_pkg::*;
 #(
     parameter int unsigned    NrRows = 4,           // AME_N
     parameter int unsigned    NrCols = NrRows,      // AME_N
@@ -10,7 +17,7 @@ module auteur_ame_datapath
     parameter int unsigned    BaseInFmtWidth = 4,   // min datatype size (AME_UNIT_DATATYPE_SIZE/max_pack_factor)
     parameter int unsigned    ScaleInFmtWidth = 8,  // scale datatype size
     parameter int unsigned    OutFmtWidth = 16,     // AME_MAX_DATATYPE_SIZE (same as unit in this implementation)
-    parameter int unsigned    NrAccRegs = 8,       // AME_NUM_ACC_REGS
+    parameter int unsigned    NrAccRegs = 8,        // AME_NUM_ACC_REGS
 
     // super fmt parameters
     parameter int unsigned    InSuperFmtManBits = 1,
@@ -71,14 +78,10 @@ module auteur_ame_datapath
 
     // ACC REGS Interface
     input logic                                           acc_w_valid_i,
-    input logic [NrAccRegsWidth-1:0]                      acc_w_sel_i,
+    input logic                                           acc_zero_valid_i,
+    input logic [NrAccRegsWidth-1:0]                      acc_sel_i,
     input logic [NrRows-1:0][NrCols-1:0][OutFmtWidth-1:0] acc_w_data_i,
-    
-    input  logic [NrAccRegsWidth-1:0]                      acc_r_sel_i,
     output logic [NrRows-1:0][NrCols-1:0][OutFmtWidth-1:0] acc_r_data_o,
-
-    input logic                       acc_zero_valid_i,
-    input logic [NrAccRegsWidth-1:0]  acc_zero_sel_i
 );
     
     // CEs pipeline delay handling: 
@@ -130,15 +133,10 @@ module auteur_ame_datapath
 
             // interface to MRF
             .acc_w_valid_i       ( acc_w_valid_i      ),
-            .acc_w_sel_i         ( acc_w_sel_i        ),
+            .acc_zero_valid_i    ( acc_zero_valid_i   ),
+            .acc_sel_i           ( acc_sel_i        ),
             .acc_w_data_i        ( acc_w_data_i[r]    ),
-
-            .acc_r_sel_i         ( acc_r_sel_i        ),
             .acc_r_data_o        ( acc_r_data_o[r]    ),
-
-            // zero acc_reg
-            .zero_valid_i        ( acc_zero_valid_i       ),
-            .zero_sel_i          ( acc_zero_sel_i         )
         );
 
         for(genvar c = 0; c < NrCols ; c++) begin : gen_col
