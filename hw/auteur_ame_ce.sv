@@ -11,48 +11,8 @@
 module auteur_ce
   import auteur_ame_pkg::*;
 #(
-  parameter int unsigned    BaseInFmtWidth = 1,
-  parameter int unsigned    ScaleFmtWidth = 1,
-  parameter int unsigned    OutFmtWidth = 1,
-  parameter int unsigned    NrIn = 1,
-  parameter int unsigned    NrMaxJoins = 1,
-  parameter int unsigned    BlockSize = NrIn,
-  parameter int unsigned    InSuperFmtManBits = 1,
-  parameter int unsigned    InSuperFmtExpBits = 1,
-  parameter int unsigned    OutSuperFmtManBits = 1,
-  parameter int unsigned    OutSuperFmtExpBits = 1,
-  parameter int unsigned    ScaleSuperFmtManBits = 1,
-  parameter int unsigned    ScaleSuperFmtExpBits = 1,
-  parameter bit             InManUnnorm = 0,
-  parameter int unsigned    AccRoundBits = 1,
-  parameter int unsigned    YDelay = 0,
-  parameter int unsigned    ScalesDelay = 0,
-  parameter dotp_pipe_cfg_t PipeCfg = '{default: '0},
-  parameter int unsigned    NrInFormats = 1,
-  parameter fp_encoding_t   InFpEncoding [NrInFormats-1:0] = '{default: '0},
-  parameter int unsigned    NrScaleFormats = 1,
-  parameter fp_encoding_t   ScaleFpEncoding [NrScaleFormats-1:0] = '{default: '0},
-  parameter int unsigned    NrOutFormats = 1,
-  parameter fp_encoding_t   OutFpEncoding [NrOutFormats-1:0] = '{default: '0},
-
-  localparam int unsigned MaxInWidth     = 1<<NrMaxJoins,
-  localparam int unsigned InPackWidth    = MaxInWidth * (1 + InSuperFmtExpBits + InSuperFmtManBits + InManUnnorm),
-  localparam int unsigned ScalePackWidth = (1 + ScaleSuperFmtExpBits + ScaleSuperFmtManBits),
-  localparam int unsigned OutPackWidth   = (1 + OutSuperFmtExpBits + OutSuperFmtManBits),
-
-  parameter logic [InPackWidth-1:0][NrInFormats-1:0][31:0]       InFormatMapTable    = '{default: '0},
-  parameter logic [ScalePackWidth-1:0][NrScaleFormats-1:0][31:0] ScaleFormatMapTable = '{default: '0},
-  parameter logic [OutPackWidth-1:0][NrOutFormats-1:0][31:0]     OutFormatMapTable   = '{default: '0},
-
-  localparam int unsigned NrBlocks     = NrIn/BlockSize,
-  localparam int unsigned NrInMaxWidth = NrIn>>NrMaxJoins,
-
-  localparam type fmt_cfg_t = struct packed {
-    logic [$clog2(NrInFormats)-1:0]    in_fmt;
-    logic [$clog2(NrScaleFormats)-1:0] scale_fmt;
-    logic [$clog2(NrOutFormats)-1:0]   out_fmt;
-  }
-) (
+    localparam int unsigned NrInMaxWidth = NrIn>>NrMaxJoins
+)(
   input  logic                                                   clk_i,
   input  logic                                                   rst_ni,
 
@@ -192,22 +152,7 @@ module auteur_ce
 
   assign dotp_cfg = '{num_joins: InFpEncoding[cfg_i.in_fmt].required_joins};
 
-  auteur_dotp #(
-    .NrIn (NrIn),
-    .NrMaxJoins (NrMaxJoins),
-    .BlockSize (BlockSize),
-    .InSuperFmtManBits (InSuperFmtManBits),
-    .InSuperFmtExpBits (InSuperFmtExpBits),
-    .OutSuperFmtManBits (OutSuperFmtManBits),
-    .OutSuperFmtExpBits (OutSuperFmtExpBits),
-    .ScaleSuperFmtManBits (ScaleSuperFmtManBits),
-    .ScaleSuperFmtExpBits (ScaleSuperFmtExpBits),
-    .InManUnnorm (InManUnnorm),
-    .AccRoundBits (AccRoundBits),
-    .YDelay (YDelay),
-    .ScalesDelay (ScalesDelay),
-    .PipeCfg (PipeCfg)
-  ) i_dotp (
+  auteur_dotp i_dotp (
     .clk_i (clk_i),
     .rst_ni (rst_ni),
     .cfg_i (dotp_cfg),

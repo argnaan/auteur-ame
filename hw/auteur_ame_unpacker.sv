@@ -6,7 +6,8 @@
 
 
 module auteur_unpacker
-  import auteur_ame_pkg::*;
+  import auteur_ame_pkg::fp_encoding_t;
+  import auteur_ame_pkg::fp_flags_t;
 #(
   parameter int unsigned   InFmtManBits = 1,
   parameter int unsigned   InFmtExpBits = 1,

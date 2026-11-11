@@ -13,7 +13,7 @@
 
 // copied from cv32e40px repository
 
-package cv32e40px_core_v_xif_pkg;
+package core_v_xif_pkg;
 
   // cv-x-if parameters
   parameter int X_NUM_RS = 3;

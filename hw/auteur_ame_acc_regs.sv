@@ -29,7 +29,7 @@ module auteur_ame_acc_regs
     input   logic                               acc_zero_valid_i, 
     input   logic [NrAccRegsWidth-1:0]          acc_sel_i,
     input   logic [NrCols-1:0][OutFmtWidth-1:0] acc_w_data_i,
-    output  logic [NrCols-1:0][OutFmtWidth-1:0] acc_r_data_o,
+    output  logic [NrCols-1:0][OutFmtWidth-1:0] acc_r_data_o
 );
 
 

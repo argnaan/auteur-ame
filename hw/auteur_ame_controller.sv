@@ -5,14 +5,8 @@
 // Author: Andrea Argnani
 
 module auteur_ame_controller
-    import auteur_pkg::*;
-#(
-    parameter int unsigned  NrMRegs = 16,    // AME_NUM_M_REGS
-    parameter int unsigned  NrAccRegs = 8,       // AME_NUM_ACC_REGS
-
-    localparam int unsigned  NrMRegsWidth = $clog2(NrMRegs),
-    localparam int unsigned  NrAccRegsWidth = $clog2(NrAccRegs)
-)(
+    import auteur_ame_pkg::*;
+(
     input logic clk_i,
     input logic rst_ni,
 
@@ -49,8 +43,19 @@ module auteur_ame_controller
     input logic [NrAccRegsWidth-1:0] mmul_done_sel_i,
 
     input logic                     load_done_i,
-    input logic [NrMRegsWidth-1:0]  load_done_sel_i,
+    input logic [NrMRegsWidth-1:0]  load_done_sel_i
 );
+
+
+// XIF DECODER
+
+auteur_ame_xif_decoder xif_decoder_i (
+    .instr_i        ( x_issue_req_i.instr   ),
+    .x_issue_resp_o ( x_issue_resp_o        )
+);
+
+
+
 
 
 endmodule // auteur_ame_controller

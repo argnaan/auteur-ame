@@ -5,7 +5,8 @@
 // Author: Andrea Belano
 
 module auteur_packer
-  import auteur_ame_pkg::*;
+  import auteur_ame_pkg::fp_flags_t;
+  import auteur_ame_pkg::fp_encoding_t;
 #(
   parameter int unsigned  NrIn = 1,
   parameter int unsigned  NrMaxJoins = 1,

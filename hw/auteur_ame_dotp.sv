@@ -9,29 +9,6 @@
 module auteur_dotp
   import auteur_ame_pkg::*;
 #(
-  parameter int unsigned    NrIn = 1,
-  parameter int unsigned    NrMaxJoins = 1,
-  parameter int unsigned    BlockSize = NrIn,
-  parameter int unsigned    InSuperFmtManBits = 1,
-  parameter int unsigned    InSuperFmtExpBits = 1,
-  parameter int unsigned    OutSuperFmtManBits = 1,
-  parameter int unsigned    OutSuperFmtExpBits = 1,
-  parameter int unsigned    ScaleSuperFmtManBits = 1,
-  parameter int unsigned    ScaleSuperFmtExpBits = 1,
-  // Indicates that the input mantissae include the explicit leading 1 (i.e., they are unnormalized).
-  // This is useful when combining two narrow formats whose combined explicit mantissa bits are insufficient to fill the mantissa of a wider target format.
-  // As an example, expanding two E2M1 inputs into one E4M3 format requires these explicit leading 1s to fill the target mantissa.
-  parameter bit             InManUnnorm = 0,
-  parameter int unsigned    AccRoundBits = 1,
-  parameter int unsigned    YDelay = 0,
-  parameter int unsigned    ScalesDelay = 0,
-  parameter dotp_pipe_cfg_t PipeCfg = '{default: '0},
-  // Specifies whether FIFOs should be used to synchronize the various branches.
-  // Only use this option if the number of pipeline stages is very high and the paths are significantly unbalanced.
-  parameter bit             SyncWithFifos = 0,
-
-  localparam int unsigned   NrBlocks = NrIn/BlockSize,
-
   localparam type in_super_fmt_t = struct packed {
     logic                                     sign;
     logic [InSuperFmtExpBits-1:0]             exponent;
