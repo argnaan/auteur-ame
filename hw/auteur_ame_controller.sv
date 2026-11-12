@@ -5,6 +5,7 @@
 // Author: Andrea Argnani
 
 module auteur_ame_controller
+    import core_v_xif_pkg::*;
     import auteur_ame_pkg::*;
 (
     input logic clk_i,
@@ -24,7 +25,7 @@ module auteur_ame_controller
     // result interface
     output  logic       x_result_valid_o,
     input   logic       x_result_ready_i,
-    output  x_result_t  x_result_o
+    output  x_result_t  x_result_o,
 
     
     // CONTROL SIGNALS

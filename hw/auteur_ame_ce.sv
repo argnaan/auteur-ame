@@ -6,7 +6,7 @@
 
 // Edited by: Andrea Argnani
 
-`include "auteur/timing.svh"
+`include "auteur_ame/timing.svh"
 
 module auteur_ce
   import auteur_ame_pkg::*;

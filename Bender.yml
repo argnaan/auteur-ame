@@ -2,6 +2,7 @@
 # Solderpad Hardware License, Version 0.51, see LICENSE for details.
 # SPDX-License-Identifier: SHL-0.51
 
+# Author: Andrea Argnani
 
 package: 
   name: auteur-ame
@@ -14,10 +15,19 @@ export_include_dirs:
 
 sources:
   files:
-    - hw/auteur_pkg.sv
+    - hw/pkg/core_v_xif_pkg.sv
+    - hw/pkg/auteur_ame_instr_pkg.sv
+    - hw/pkg/auteur_ame_pkg.sv
     - hw/auteur_ame_dotp.sv 
     - hw/auteur_ame_packer.sv
     - hw/auteur_ame_unpacker.sv
     - hw/auteur_ame_ce.sv
     - hw/auteur_ame_acc_regs.sv
     - hw/auteur_ame_datapath.sv
+    - hw/auteur_ame_decoder.sv
+    - hw/auteur_ame_xif_decoder.sv
+    - hw/auteur_ame_reg_status.sv
+    - hw/auteur_ame_controller.sv
+    - hw/auteur_ame_mrf.sv
+    - hw/auteur_ame_lsu.sv
+    - hw/auteur_ame.sv

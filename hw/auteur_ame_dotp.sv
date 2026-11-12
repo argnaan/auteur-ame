@@ -4,7 +4,7 @@
 
 // Author: Andrea Belano
 
-`include "auteur/timing.svh"
+`include "auteur_ame/timing.svh"
 
 module auteur_dotp
   import auteur_ame_pkg::*;

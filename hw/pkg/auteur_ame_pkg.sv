@@ -16,24 +16,16 @@ package auteur_ame_pkg;
   parameter int unsigned    NrMRegs = 16;     // AME_NUM_M_REGS
   parameter int unsigned    NrAccRegs = 8;    // AME_NUM_ACC_REGS
 
+  parameter int unsigned    MaxInWidth  = NrIn / NrCols;      // max_pack_factor
+  parameter int unsigned    NrMaxJoins  = $clog2(MaxInWidth); 
+
   // Format parameters
   parameter int unsigned    BaseInFmtWidth = 4;   // min datatype size (AME_UNIT_DATATYPE_SIZE/max_pack_factor)
-  parameter int unsigned    ScaleFmtWidth = 8;  // scale datatype size
+  parameter int unsigned    ScaleFmtWidth = 8;    // scale datatype size
   parameter int unsigned    OutFmtWidth = 16;     // AME_MAX_DATATYPE_SIZE (same 
   parameter int unsigned    NrInFormats = 4;
   parameter int unsigned    NrScaleFormats = 3;
-  parameter int unsigned    NrOutFormats = 1;
-
-  // format map tables
-  parameter int unsigned    MaxInWidth  = NrIn / NrCols;  
-  parameter int unsigned    NrMaxJoins  = $clog2(MaxInWidth);
-  parameter int unsigned    InPackWidth    = MaxInWidth * (1 + InSuperFmtExpBits + InSuperFmtManBits + InManUnnorm);
-  parameter int unsigned    ScalePackWidth = (1 + ScaleSuperFmtExpBits + ScaleSuperFmtManBits);
-  parameter int unsigned    OutPackWidth   = (1 + OutSuperFmtExpBits + OutSuperFmtManBits);
-
-  parameter logic [InPackWidth-1:0][NrInFormats-1:0][31:0]       InFormatMapTable    = '{default: '0};
-  parameter logic [ScalePackWidth-1:0][NrScaleFormats-1:0][31:0] ScaleFormatMapTable = '{default: '0};
-  parameter logic [OutPackWidth-1:0][NrOutFormats-1:0][31:0]     OutFormatMapTable   = '{default: '0};
+  parameter int unsigned    NrOutFormats = 2;
   
   // Super fmt parameters
   parameter int unsigned    InSuperFmtManBits = 1;
@@ -42,6 +34,30 @@ package auteur_ame_pkg;
   parameter int unsigned    OutSuperFmtExpBits = 1;
   parameter int unsigned    ScaleSuperFmtManBits = 1;
   parameter int unsigned    ScaleSuperFmtExpBits = 1;
+
+  
+  // Other parameters 
+
+  // Indicates that the input mantissae include the explicit leading 1 (i.e., they are unnormalized).
+  // This is useful when combining two narrow formats whose combined explicit mantissa bits are insufficient to fill the mantissa of a wider target format.
+  // As an example, expanding two E2M1 inputs into one E4M3 format requires these explicit leading 1s to fill the target mantissa.
+  parameter bit             InManUnnorm = 0;
+  parameter int unsigned    AccRoundBits = 1;
+  parameter int unsigned    YDelay = 0;
+  parameter int unsigned    ScalesDelay = 0;
+  // Specifies whether FIFOs should be used to synchronize the various branches.
+  // Only use this option if the number of pipeline stages is very high and the paths are significantly unbalanced.
+  parameter bit             SyncWithFifos = 0;
+
+
+  // format map tables
+  parameter int unsigned    InPackWidth    = MaxInWidth * (1 + InSuperFmtExpBits + InSuperFmtManBits + InManUnnorm);
+  parameter int unsigned    ScalePackWidth = (1 + ScaleSuperFmtExpBits + ScaleSuperFmtManBits);
+  parameter int unsigned    OutPackWidth   = (1 + OutSuperFmtExpBits + OutSuperFmtManBits);
+
+  parameter logic [InPackWidth-1:0][NrInFormats-1:0][31:0]       InFormatMapTable    = '{default: '0};
+  parameter logic [ScalePackWidth-1:0][NrScaleFormats-1:0][31:0] ScaleFormatMapTable = '{default: '0};
+  parameter logic [OutPackWidth-1:0][NrOutFormats-1:0][31:0]     OutFormatMapTable   = '{default: '0};
 
 
   // derived parameters
@@ -134,23 +150,8 @@ package auteur_ame_pkg;
     logic is_nan;
   } fp_flags_t;
 
-
-  // Other parameters 
-
-  // Indicates that the input mantissae include the explicit leading 1 (i.e., they are unnormalized).
-  // This is useful when combining two narrow formats whose combined explicit mantissa bits are insufficient to fill the mantissa of a wider target format.
-  // As an example, expanding two E2M1 inputs into one E4M3 format requires these explicit leading 1s to fill the target mantissa.
-  parameter bit             InManUnnorm = 0;
-  parameter int unsigned    AccRoundBits = 1;
-  parameter int unsigned    YDelay = 0;
-  parameter int unsigned    ScalesDelay = 0;
-  parameter dotp_pipe_cfg_t PipeCfg = '{default: '0};
-  // Specifies whether FIFOs should be used to synchronize the various branches.
-  // Only use this option if the number of pipeline stages is very high and the paths are significantly unbalanced.
-  parameter bit             SyncWithFifos = 0;
   
-  
-   // FLOATING-POINT ENCODING
+  // FLOATING-POINT ENCODING
   typedef struct {
     bit          is_signed;
     int unsigned mantissa_bits;
@@ -164,6 +165,7 @@ package auteur_ame_pkg;
   parameter fp_encoding_t   ScaleFpEncoding [NrScaleFormats-1:0] = '{default: '0};
   parameter fp_encoding_t   OutFpEncoding [NrOutFormats-1:0] = '{default: '0};
 
+  parameter dotp_pipe_cfg_t PipeCfg = '{default: '0};
 
   // FUNCTIONS
   function automatic int unsigned get_input_mant_delay(input dotp_pipe_cfg_t cfg);
@@ -255,7 +257,7 @@ package auteur_ame_pkg;
     return delay;
   endfunction
 
-  function automatic int unsigned get_max_join_width(input int unsigned i; input int unsigned max_width);
+  function automatic int unsigned get_max_join_width(input int unsigned i, input int unsigned max_width);
     int unsigned res   = 1;
     int unsigned width = 2;
 

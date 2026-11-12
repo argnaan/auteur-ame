@@ -184,7 +184,7 @@ auteur_ame_datapath auteur_ame_datapath_i (
 // LSU
 auteur_ame_lsu auteur_ame_lsu_i (
     .clk_i(clk_i),
-    .rst_ni(rst_ni),
+    .rst_ni(rst_ni)
 
     /*
     to do

@@ -5,7 +5,7 @@
 // Author: Andrea Argnani
 
 
-`include "auteur/timing.svh"
+`include "auteur_ame/timing.svh"
 
 module auteur_ame_datapath
   import auteur_ame_pkg::*;
