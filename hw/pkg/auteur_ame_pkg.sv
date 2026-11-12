@@ -110,6 +110,22 @@ package auteur_ame_pkg;
       logic [NrAccRegsWidth-1:0]  acc_rd_sel;
   } reg_use_t;
 
+
+  // Decoder enum
+  typedef enum logic [3:0] {
+    OP_NOP,
+    OP_ASETTYP,
+    OP_MSETTYP,
+    OP_MZERO_2D_ACC,
+    OP_MZERO_2D_M,
+    OP_MLS_1R,
+    OP_MSS_1R,
+    OP_MMOVE_A_M,
+    OP_MMOVE_M_A,
+    OP_MMULBTACC_2D,
+    OP_CSRR
+  } operation_t;
+
   // DOTP PIPELINE CONFIG STRUCTS
   typedef struct packed {
     struct packed {
