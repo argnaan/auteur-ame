@@ -32,11 +32,18 @@ always_comb begin
         MMOV_M_A:       x_issue_resp_o.accept = 1'b1;
         MMULBTACC_2D:   x_issue_resp_o.accept = 1'b1;
 
-        CSSR: begin
-            if (instr_i[31:20] == CSR_AMENLEN || instr_i[31:20] == CSR_AMEUDSZ) begin
+        CSRR: begin
+            if (instr_i[31:20] == CSR_AMENLEN || 
+                instr_i[31:20] == CSR_AMEUDSZ || 
+                instr_i[31:20] == CSR_AMESTATUS  
+            ) begin
                 x_issue_resp_o.accept       = 1'b1;
                 x_issue_resp_o.writeback    = 1'b1;
             end
+        end
+        CSRW: begin
+            if (instr_i[31:20] == CSR_AMESTATUS) 
+                x_issue_resp_o.accept = 1'b1;
         end
         default:        x_issue_resp_o.accept = 1'b0;
     endcase

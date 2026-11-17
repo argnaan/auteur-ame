@@ -13,16 +13,16 @@ module auteur_ame_reg_status
     input logic         decode_valid_i,
     input reg_use_t     decode_reg_use_i,
 
-    input logic dispatch_valid_i,
+    input logic         dispatch_i,
 
     // issued instruction ctrl signals
-    input logic           mmul_issued_i,
+    input logic           mmul_ctrl_valid_i,
     input mmul_ctrl_t     mmul_ctrl_i,
 
-    input logic           move_issued_i,
+    input logic           move_ctrl_valid_i,
     input move_ctrl_t     move_ctrl_i,
 
-    input logic           lsu_issued_i,
+    input logic           lsu_ctrl_valid_i,
     input lsu_ctrl_t      lsu_ctrl_i,
 
     // done signals
@@ -95,7 +95,7 @@ always_comb begin
     accreg_status_d = accreg_status_q;
 
     // at dispatch: increment pending reads, set pending write
-    if( dispatch_valid_i ) begin
+    if( dispatch_i ) begin
         mreg_status_d [ decode_reg_use_i.m_rs0_sel ].pending_r += decode_reg_use_i.m_rs0_en;
         mreg_status_d [ decode_reg_use_i.m_rs1_sel ].pending_r += decode_reg_use_i.m_rs1_en;
         accreg_status_d [ decode_reg_use_i.acc_rs_sel ].pending_r += decode_reg_use_i.acc_rs_en;
@@ -108,13 +108,13 @@ always_comb begin
     end
 
     // at issue: decrement pending reads
-    if (mmul_issued_i) begin
+    if (mmul_ctrl_valid_i) begin
         mreg_status_d [ mmul_ctrl_i.x_sel ].pending_r -= 1'b1;
         mreg_status_d [ mmul_ctrl_i.w_sel ].pending_r -= 1'b1;
         accreg_status_d [ mmul_ctrl_i.yz_sel ].pending_r -= 1'b1;
     end
 
-    if (move_issued_i) begin // also clear pending write as it is one cycle move
+    if (move_ctrl_valid_i) begin // also clear pending write as it is one cycle move
         if (move_ctrl_i.is_mov_a_m) begin
             mreg_status_d [ move_ctrl_i.mat_sel ].pending_r -= 1'b1;
             accreg_status_d [ move_ctrl_i.acc_sel ].pending_w = 1'b0;
@@ -128,7 +128,7 @@ always_comb begin
         end
     end
 
-    if( lsu_issued_i && lsu_ctrl_i.load_or_store ) begin
+    if( lsu_ctrl_valid_i && lsu_ctrl_i.load_or_store ) begin
         mreg_status_d [ lsu_ctrl_i.mat_sel ].pending_r -= 1'b1;
     end
 

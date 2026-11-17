@@ -23,17 +23,17 @@ package auteur_ame_pkg;
   parameter int unsigned    BaseInFmtWidth = 4;   // min datatype size (AME_UNIT_DATATYPE_SIZE/max_pack_factor)
   parameter int unsigned    ScaleFmtWidth = 8;    // scale datatype size
   parameter int unsigned    OutFmtWidth = 16;     // AME_MAX_DATATYPE_SIZE (same 
-  parameter int unsigned    NrInFormats = 4;
-  parameter int unsigned    NrScaleFormats = 3;
+  parameter int unsigned    NrInFormats = 7;
+  parameter int unsigned    NrScaleFormats = 2;
   parameter int unsigned    NrOutFormats = 2;
   
   // Super fmt parameters
-  parameter int unsigned    InSuperFmtManBits = 1;
-  parameter int unsigned    InSuperFmtExpBits = 1;
-  parameter int unsigned    OutSuperFmtManBits = 1;
-  parameter int unsigned    OutSuperFmtExpBits = 1;
-  parameter int unsigned    ScaleSuperFmtManBits = 1;
-  parameter int unsigned    ScaleSuperFmtExpBits = 1;
+  parameter int unsigned    InSuperFmtManBits = 2;
+  parameter int unsigned    InSuperFmtExpBits = 3;
+  parameter int unsigned    OutSuperFmtManBits = 23;
+  parameter int unsigned    OutSuperFmtExpBits = 8;
+  parameter int unsigned    ScaleSuperFmtManBits = 3;
+  parameter int unsigned    ScaleSuperFmtExpBits = 8;
 
   
   // Other parameters 
@@ -41,7 +41,7 @@ package auteur_ame_pkg;
   // Indicates that the input mantissae include the explicit leading 1 (i.e., they are unnormalized).
   // This is useful when combining two narrow formats whose combined explicit mantissa bits are insufficient to fill the mantissa of a wider target format.
   // As an example, expanding two E2M1 inputs into one E4M3 format requires these explicit leading 1s to fill the target mantissa.
-  parameter bit             InManUnnorm = 0;
+  parameter bit             InManUnnorm = 1;
   parameter int unsigned    AccRoundBits = 1;
   parameter int unsigned    YDelay = 0;
   parameter int unsigned    ScalesDelay = 0;
@@ -68,6 +68,7 @@ package auteur_ame_pkg;
 
   // CONTROL STRUCTS
   typedef struct packed {
+      logic is_block_scaled;
       logic [$clog2(NrInFormats)-1:0]    in_fmt;
       logic [$clog2(NrScaleFormats)-1:0] scale_fmt;
       logic [$clog2(NrOutFormats)-1:0]   out_fmt;
@@ -123,8 +124,62 @@ package auteur_ame_pkg;
     OP_MMOVE_A_M,
     OP_MMOVE_M_A,
     OP_MMULBTACC_2D,
-    OP_CSRR
+    OP_CSRR,
+    OP_CSRW
   } operation_t;
+
+  typedef enum logic [1:0] {
+    NONE,
+    MMUL,
+    MOVE,
+    LSU
+  } queue_dest_t;
+
+
+  // datatype enum
+  typedef enum logic [$clog2(NrInFormats)-1:0] {
+    IN_INT4,
+    IN_INT8,
+    IN_INT16,
+    IN_FP4,
+    IN_FP8_E4M3,
+    IN_FP8_E5M2,
+    IN_FP16,
+    IN_BF16
+  } input_formats_t;
+
+  typedef enum logic [$clog2(NrScaleFormats)-1:0] {
+    SCALE_E8M0,
+    SCALE_E4M3
+  } scale_formats_t;
+
+  typedef enum logic [$clog2(NrOutFormats)-1:0] {
+    OUT_FP16,
+    OUT_BF16,
+    OUT_FP32
+  } output_formats_t;
+
+  // FLOATING-POINT ENCODING
+  typedef struct packed {
+    logic is_denormal;
+    logic is_zero;
+    logic is_infinity;
+    logic is_nan;
+  } fp_flags_t;
+
+  typedef struct {
+    bit          is_signed;
+    int unsigned mantissa_bits;
+    int unsigned exponent_bits;
+    bit          has_infinity;
+    bit          has_nan;
+    int unsigned required_joins;
+  } fp_encoding_t;
+  
+  parameter fp_encoding_t   InFpEncoding [NrInFormats-1:0] = '{default: '0};
+  parameter fp_encoding_t   ScaleFpEncoding [NrScaleFormats-1:0] = '{default: '0};
+  parameter fp_encoding_t   OutFpEncoding [NrOutFormats-1:0] = '{default: '0};
+
 
   // DOTP PIPELINE CONFIG STRUCTS
   typedef struct packed {
@@ -158,28 +213,6 @@ package auteur_ame_pkg;
     logic [31:0] accumulation;
     logic [31:0] normalization;
   } dotp_pipe_cfg_t;
-
-  typedef struct packed {
-    logic is_denormal;
-    logic is_zero;
-    logic is_infinity;
-    logic is_nan;
-  } fp_flags_t;
-
-  
-  // FLOATING-POINT ENCODING
-  typedef struct {
-    bit          is_signed;
-    int unsigned mantissa_bits;
-    int unsigned exponent_bits;
-    bit          has_infinity;
-    bit          has_nan;
-    int unsigned required_joins;
-  } fp_encoding_t;
-  
-  parameter fp_encoding_t   InFpEncoding [NrInFormats-1:0] = '{default: '0};
-  parameter fp_encoding_t   ScaleFpEncoding [NrScaleFormats-1:0] = '{default: '0};
-  parameter fp_encoding_t   OutFpEncoding [NrOutFormats-1:0] = '{default: '0};
 
   parameter dotp_pipe_cfg_t PipeCfg = '{default: '0};
 
