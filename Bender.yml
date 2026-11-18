@@ -18,6 +18,7 @@ sources:
     - hw/pkg/core_v_xif_pkg.sv
     - hw/pkg/auteur_ame_instr_pkg.sv
     - hw/pkg/auteur_ame_pkg.sv
+    - hw/auteur_ame_fifo.sv
     - hw/auteur_ame_dotp.sv 
     - hw/auteur_ame_packer.sv
     - hw/auteur_ame_unpacker.sv
@@ -27,6 +28,8 @@ sources:
     - hw/auteur_ame_decoder.sv
     - hw/auteur_ame_xif_decoder.sv
     - hw/auteur_ame_reg_status.sv
+    - hw/auteur_ame_datatype_regs.sv
+    - hw/auteur_ame_csrs.sv
     - hw/auteur_ame_controller.sv
     - hw/auteur_ame_mrf.sv
     - hw/auteur_ame_lsu.sv

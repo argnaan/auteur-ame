@@ -22,8 +22,8 @@ package auteur_ame_pkg;
   // Format parameters
   parameter int unsigned    BaseInFmtWidth = 4;   // min datatype size (AME_UNIT_DATATYPE_SIZE/max_pack_factor)
   parameter int unsigned    ScaleFmtWidth = 8;    // scale datatype size
-  parameter int unsigned    OutFmtWidth = 16;     // AME_MAX_DATATYPE_SIZE (same 
-  parameter int unsigned    NrInFormats = 7;
+  parameter int unsigned    OutFmtWidth = 16;     // AME_MAX_DATATYPE_SIZE  TODO: enable fp32 accumulation
+  parameter int unsigned    NrInFormats = 8;
   parameter int unsigned    NrScaleFormats = 2;
   parameter int unsigned    NrOutFormats = 2;
   
@@ -121,18 +121,18 @@ package auteur_ame_pkg;
     OP_MZERO_2D_M,
     OP_MLS_1R,
     OP_MSS_1R,
-    OP_MMOVE_A_M,
-    OP_MMOVE_M_A,
+    OP_MMOV_A_M,
+    OP_MMOV_M_A,
     OP_MMULBTACC_2D,
     OP_CSRR,
     OP_CSRW
   } operation_t;
 
   typedef enum logic [1:0] {
-    NONE,
-    MMUL,
-    MOVE,
-    LSU
+    QUEUE_NONE,
+    QUEUE_MMUL,
+    QUEUE_MOVE,
+    QUEUE_LSU
   } queue_dest_t;
 
 
@@ -155,8 +155,8 @@ package auteur_ame_pkg;
 
   typedef enum logic [$clog2(NrOutFormats)-1:0] {
     OUT_FP16,
-    OUT_BF16,
-    OUT_FP32
+    OUT_BF16
+    // OUT_FP32
   } output_formats_t;
 
   // FLOATING-POINT ENCODING

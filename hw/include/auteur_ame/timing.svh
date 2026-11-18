@@ -4,6 +4,9 @@
 
 // Author: Andrea Belano
 
+`ifndef AUTEUR_TIMING_SVH
+`define AUTEUR_TIMING_SVH
+
 `define AUTEUR_PIPE(__pipe_name, __depth, __dtype, __data_in, __data_out, __valid)                                  \
   typedef __dtype __pipe_name``_stages_t;                                                                           \
   __pipe_name``_stages_t [__depth:0] __pipe_name``_stages;                                                          \
@@ -43,7 +46,7 @@
   if (__depth == 0) begin : gen_no_``__fifo_name                                          \
     assign __data_out = __data_in;                                                        \
   end else begin : gen_``__fifo_name                                                      \
-    auteur_fifo #(                                                                        \
+    auteur_ame_fifo #(                                                                        \
       .DEPTH (__depth),                                                                   \
       .dtype (__dtype)                                                                    \
     ) __fifo_name (                                                                       \
@@ -56,3 +59,5 @@
       .pop_i (__pop)                                                                      \
     );                                                                                    \
   end
+
+`endif // AUTEUR_TIMING_SVH

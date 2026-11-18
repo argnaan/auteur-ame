@@ -53,14 +53,14 @@ package auteur_ame_instr_pkg;
     localparam logic [31:0] ENC_INT16    = {1'b0, 1'b1,  1'b0, 2'b??, 18'b00_0000_0000_0000_0000, 1'b0, 8'b00010000};
 
     // standard floating point datatype formats
-    //                                        31     30:26    25:22   21      20        19:9          8     7:01\
+    //                                        31     30:26    25:22   21      20        19:9          8     7:0
     //                                    custom     exp_w     rnd   inf   denorm      reserved       FP    size
     localparam logic [31:0] ENC_FP16     = {1'b0, 5'b00101, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00010000};
     localparam logic [31:0] ENC_BF16     = {1'b0, 5'b01000, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00010000};
     localparam logic [31:0] ENC_FP32     = {1'b0, 5'b01000, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00100000};
     localparam logic [31:0] ENC_FP8_E4M3 = {1'b0, 5'b00100, 4'b????, 1'b0, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00001000};
     localparam logic [31:0] ENC_FP8_E5M2 = {1'b0, 5'b00101, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00001000};
-    localparam logic [31:0] ENC_FP4      = {1'b0, 5'b00010, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00000100};
+    localparam logic [31:0] ENC_FP4      = {1'b0, 5'b00010, 4'b????, 1'b0, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00000100};
 
     // block-scaled datatype formats (BOSC proposed-like encoding)
     // https://lists.riscv.org/g/tech-attached-matrix-extension/attachment/943/0
@@ -80,9 +80,9 @@ package auteur_ame_instr_pkg;
     // Block size here is always 64 bits, so 16 for 4 bit element, 8 for 8 bit element. For standard MXFP4 scales have to be replicated in software
     //                                          31       30:26    25:22   21   20    19  18:17  16:15      14:9       8     7:0
     //                                      custom     exp_w     rnd   inf  denorm    S     B      F     reserved    FP     size
-    localparam logic [31:0] ENC_MXFP8_E5M2 = {1'b1, 5'b00101, 4'b????, 1'b1, 1'b1, 1'b1, 2'b00, 2'b00, 6'b0000000, 1'b1, 8'b00001000};
-    localparam logic [31:0] ENC_MXFP8_E4M3 = {1'b1, 5'b00100, 4'b????, 1'b0, 1'b1, 1'b1, 2'b00, 2'b00, 6'b0000000, 1'b1, 8'b00001000};
-    localparam logic [31:0] ENC_MXFP4      = {1'b1, 5'b00010, 4'b????, 1'b0, 1'b1, 1'b1, 2'b01, 2'b00, 6'b0000000, 1'b1, 8'b00000100};
-    localparam logic [31:0] ENC_NVFP4      = {1'b1, 5'b00010, 4'b????, 1'b0, 1'b1, 1'b1, 2'b01, 2'b01, 6'b0000000, 1'b1, 8'b00000100};
+    localparam logic [31:0] ENC_MXFP8_E5M2 = {1'b1, 5'b00101, 4'b????, 1'b1, 1'b1, 1'b1, 2'b00, 2'b00, 6'b000000, 1'b1, 8'b00001000};
+    localparam logic [31:0] ENC_MXFP8_E4M3 = {1'b1, 5'b00100, 4'b????, 1'b0, 1'b1, 1'b1, 2'b00, 2'b00, 6'b000000, 1'b1, 8'b00001000};
+    localparam logic [31:0] ENC_MXFP4      = {1'b1, 5'b00010, 4'b????, 1'b0, 1'b1, 1'b1, 2'b01, 2'b00, 6'b000000, 1'b1, 8'b00000100};
+    localparam logic [31:0] ENC_NVFP4      = {1'b1, 5'b00010, 4'b????, 1'b0, 1'b1, 1'b1, 2'b01, 2'b01, 6'b000000, 1'b1, 8'b00000100};
 
 endpackage

@@ -6,6 +6,7 @@
 
 module auteur_ame_datatype_regs
     import auteur_ame_pkg::*;
+    import auteur_ame_instr_pkg::*;
 (
     input logic clk_i,
     input logic rst_ni,
@@ -38,10 +39,12 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
         dt_m_is_block_scaled_q <= '0;
         dt_acc_q      <= '0;
     end else begin
-        dt_m_data_q   <= dt_m_data_d;
-        dt_m_scale_q  <= dt_m_scale_d;
-        dt_m_is_block_scaled_q <= dt_m_is_block_scaled_d;
-        dt_acc_q      <= dt_acc_d;
+        if ( in_valid_i ) begin
+            dt_m_data_q   <= dt_m_data_d;
+            dt_m_scale_q  <= dt_m_scale_d;
+            dt_acc_q      <= dt_acc_d;
+            dt_m_is_block_scaled_q <= dt_m_is_block_scaled_d;
+        end
     end
 end
 
@@ -51,13 +54,14 @@ always_comb begin
     dt_m_data_d   = dt_m_data_q;
     dt_m_scale_d  = dt_m_scale_q;
     dt_acc_d      = dt_acc_q;
+    dt_m_is_block_scaled_d = dt_m_is_block_scaled_q;
 
     m_set_type_unsupported = 1'b0;
     acc_set_type_unsupported = 1'b0;
 
     // SET MREGISTER DATATYPE
-    if (operation_i == OP_MSETTYP & in_valid_i) begin
-        case (datatype_encoding_i)
+    if ( operation_i == OP_MSETTYP ) begin
+        casez (datatype_encoding_i)
             ENC_INT4:    begin
                 dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT4;
                 dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
@@ -117,11 +121,11 @@ always_comb begin
     end
     
     // SET ACCUMULATOR DATATYPE
-    if (operation_i == OP_ASETTYP & in_valid_i) begin
-        case (datatype_encoding_i)
+    if ( operation_i == OP_ASETTYP ) begin
+        casez (datatype_encoding_i)
             ENC_FP16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP16;
             ENC_BF16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_BF16;
-            ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
+            // ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
             default:acc_set_type_unsupported = 1'b1;
         endcase
     end
@@ -141,12 +145,12 @@ always_comb begin
         OP_CSRR:            unsupported_o = 1'b0;
         OP_CSRW:            unsupported_o = 1'b0;
         OP_MMOV_A_M:    // TODO: add support for bf16<--fp32 move (non AME standard) 
-            unsupported_o = ~((dt_acc_q[reg_use_i.acc_rd_sel] == OUT_FP16 && dt_m_q[reg_use_i.m_rs0_sel] == IN_FP16) ||
-                              (dt_acc_q[reg_use_i.acc_rd_sel] == OUT_BF16 && dt_m_q[reg_use_i.m_rs0_sel] == IN_BF16) )
+            unsupported_o = ~((dt_acc_q[reg_use_i.acc_rd_sel] == OUT_FP16 && dt_m_data_q[reg_use_i.m_rs0_sel] == IN_FP16) ||
+                              (dt_acc_q[reg_use_i.acc_rd_sel] == OUT_BF16 && dt_m_data_q[reg_use_i.m_rs0_sel] == IN_BF16) );
                 
         OP_MMOV_M_A:
-            unsupported_o = ~((dt_acc_q[reg_use_i.acc_rs_sel] == OUT_FP16 && dt_m_q[reg_use_i.m_rd_sel] == IN_FP16) ||
-                              (dt_acc_q[reg_use_i.acc_rs_sel] == OUT_BF16 && dt_m_q[reg_use_i.m_rd_sel] == IN_BF16))
+            unsupported_o = ~((dt_acc_q[reg_use_i.acc_rs_sel] == OUT_FP16 && dt_m_data_q[reg_use_i.m_rd_sel] == IN_FP16) ||
+                              (dt_acc_q[reg_use_i.acc_rs_sel] == OUT_BF16 && dt_m_data_q[reg_use_i.m_rd_sel] == IN_BF16));
         
         OP_MMULBTACC_2D:
             unsupported_o = (dt_m_data_q[reg_use_i.m_rs0_sel] != dt_m_data_q[reg_use_i.m_rs1_sel]) ||
@@ -162,7 +166,7 @@ assign fmt_cfg_o = '{
     is_block_scaled: dt_m_is_block_scaled_q[reg_use_i.m_rs0_sel],
     in_fmt: dt_m_data_q[reg_use_i.m_rs0_sel],
     scale_fmt: dt_m_scale_q[reg_use_i.m_rs0_sel],
-    out_fmt: dt_acc_q[reg_use_i.acc_rd_sel],
+    out_fmt: dt_acc_q[reg_use_i.acc_rd_sel]
 };
 
 endmodule 
