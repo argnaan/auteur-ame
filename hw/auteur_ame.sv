@@ -153,8 +153,8 @@ auteur_ame_mrf #(
     .lsu_r_sel_i      ( lsu_ctrl.mat_sel        ),
     .lsu_r_data_o     ( mrf_r_data              ),
 
-    .lsu_w_valid_i    ( lsu_ctrl_valid          ),
-    .lsu_w_sel_i      ( lsu_ctrl.mat_sel        ),
+    .lsu_w_valid_i    ( load_done               ),
+    .lsu_w_sel_i      ( load_done_sel           ),
     .lsu_w_data_i     ( mrf_w_data              )
 );
 

@@ -57,8 +57,11 @@ end
 // read logic
 assign x_data_o = mem_q[x_sel_i];
 assign w_data_o = mem_q[w_sel_i];
-assign mat_r_data_o = mem_q[mat_sel_i];
 assign lsu_r_data_o = mem_q[lsu_r_sel_i];
+
+for (genvar i = 0; i < NrRows; i++) begin : gen_mat_r_data
+    assign mat_r_data_o[i] = mem_q[mat_sel_i][i][AccRowWidth-1:0]; // accumulators have no scale
+end
 
 // write logic
 logic [NrRows-1:0][WideWordWidth-1:0] extended_mat_w_data;

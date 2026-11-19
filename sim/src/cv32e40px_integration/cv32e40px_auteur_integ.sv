@@ -20,7 +20,7 @@ module cv32e40px_auteur_integ
     parameter ZFINX = 0,  // Float-in-General Purpose registers
     parameter NUM_MHPMCOUNTERS = 1
 ) (
-        // Clock and Reset
+    // Clock and Reset
     input logic clk_i,
     input logic rst_ni,
 
@@ -79,39 +79,47 @@ module cv32e40px_auteur_integ
     // CPU Control Signals
     input  logic fetch_enable_i,
     output logic core_sleep_o
+
+    
+    /*
+    
+    Coprocessor memory interface
+    
+    */
 );
 
-    // CORE-V-XIF
-    // Compressed interface
-    logic x_compressed_valid;
-    logic x_compressed_ready;
-    x_compressed_req_t x_compressed_req;
-    x_compressed_resp_t x_compressed_resp;
+// CORE-V-XIF
 
-    // Issue Interface
-    logic x_issue_valid;
-    logic x_issue_ready;
-    x_issue_req_t x_issue_req;
-    x_issue_resp_t x_issue_resp;
+// Compressed interface
+logic x_compressed_valid;
+logic x_compressed_ready;
+x_compressed_req_t x_compressed_req;
+x_compressed_resp_t x_compressed_resp;
 
-    // Commit Interface
-    logic x_commit_valid;
-    x_commit_t x_commit;
+// Issue Interface
+logic x_issue_valid;
+logic x_issue_ready;
+x_issue_req_t x_issue_req;
+x_issue_resp_t x_issue_resp;
 
-    // Memory request/response Interface
-    logic x_mem_valid;
-    logic x_mem_ready;
-    x_mem_req_t x_mem_req;
-    x_mem_resp_t x_mem_resp;
+// Commit Interface
+logic x_commit_valid;
+x_commit_t x_commit;
 
-    // Memory Result Interface
-    logic x_mem_result_valid;
-    x_mem_result_t x_mem_result;
+// Memory request/response Interface
+logic x_mem_valid;
+logic x_mem_ready;
+x_mem_req_t x_mem_req;
+x_mem_resp_t x_mem_resp;
 
-    // Result Interface
-    logic x_result_valid;
-    logic x_result_ready;
-    x_result_t x_result;
+// Memory Result Interface
+logic x_mem_result_valid;
+x_mem_result_t x_mem_result;
+
+// Result Interface
+logic x_result_valid;
+logic x_result_ready;
+x_result_t x_result;
 
  cv32e40px_core #(
       .COREV_X_IF      (COREV_X_IF),

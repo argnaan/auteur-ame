@@ -362,7 +362,7 @@ assign result_fifo_in = '{
     ecsdata: 'b0,
     ecswe:   'b0,
     exc:     1'b0,
-    excode: 'b0,
+    exccode: 'b0,
     err:     'b0,
     dbg:     'b0
 };
