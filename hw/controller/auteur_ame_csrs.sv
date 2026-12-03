@@ -12,10 +12,10 @@ module auteur_ame_csrs
     import auteur_ame_instr_pkg::CSR_AMENLEN;
     import auteur_ame_instr_pkg::CSR_AMEUDSZ;
     import auteur_ame_instr_pkg::CSR_AMESTATUS;
-    import auteur_ame_pkg::NrRows;
-    import auteur_ame_pkg::BaseInFmtWidth;
-    import auteur_ame_pkg::MaxInWidth;
-(
+#(
+    parameter int unsigned AmeN = auteur_ame_pkg::AME_N,
+    parameter int unsigned AmeUDSZ = auteur_ame_pkg::AME_UDSZ
+)(
     input logic         clk_i,
     input logic         rst_ni,
 
@@ -46,8 +46,8 @@ assign csr_rdata_valid_o = csr_read_en_i;
 // read logic
 always_comb begin
     case ( csr_addr_i )
-        CSR_AMENLEN: csr_rdata_o = 32'(NrRows);
-        CSR_AMEUDSZ: csr_rdata_o = 32'(BaseInFmtWidth * MaxInWidth);
+        CSR_AMENLEN: csr_rdata_o = 32'(AmeN);
+        CSR_AMEUDSZ: csr_rdata_o = 32'(AmeUDSZ);
         CSR_AMESTATUS: csr_rdata_o = {31'b0, status_un_q};
         default: csr_rdata_o = 32'b0;
     endcase

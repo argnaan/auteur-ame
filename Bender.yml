@@ -8,9 +8,10 @@ package:
   name: auteur-ame
 
 dependencies:
-  common_cells: { git: "https://github.com/pulp-platform/common_cells.git", version: "1.39.0" }
-  cv32e40px:    { git: "https://github.com/FondazioneChipsIT/cv32e40px", rev: "7c3f59  a" }
+  auteur:       { git: "https://github.com/argnaan/auteur.git", rev: "0723411" }
   hci:          { git: "https://github.com/pulp-platform/hci.git", version: "2.6.3" }
+  common_cells: { git: "https://github.com/pulp-platform/common_cells.git", version: "1.39.0" }
+  cv32e40px:    { git: "https://github.com/FondazioneChipsIT/cv32e40px", rev: "7c3f59a" }
 
 export_include_dirs:
   - hw/include

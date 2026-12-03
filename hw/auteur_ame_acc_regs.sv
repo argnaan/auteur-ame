@@ -9,7 +9,8 @@ module auteur_ame_acc_regs
 #(
     parameter int unsigned NrAccRegs = 8,
     parameter int unsigned NrCols = 4,
-    parameter int unsigned OutFmtWidth = 16,
+    parameter int unsigned AmeUDTS = 16,
+    parameter int unsigned OutFmtWidth = 32,
 
     localparam int unsigned NrAccRegsWidth = $clog2(NrAccRegs)
 )(
@@ -25,13 +26,12 @@ module auteur_ame_acc_regs
     input   logic [NrCols-1:0][OutFmtWidth-1:0] z_i,
 
     // move/zero interface
-    input   logic                               acc_w_valid_i,
-    input   logic                               acc_zero_valid_i, 
-    input   logic [NrAccRegsWidth-1:0]          acc_sel_i,
-    input   logic [NrCols-1:0][OutFmtWidth-1:0] acc_w_data_i,
-    output  logic [NrCols-1:0][OutFmtWidth-1:0] acc_r_data_o
+    input   logic                           acc_w_valid_i,
+    input   logic                           acc_zero_valid_i, 
+    input   logic [NrAccRegsWidth-1:0]      acc_sel_i,
+    input   logic [NrCols-1:0][AmeUDTS-1:0] acc_w_data_i,
+    output  logic [NrCols-1:0][AmeUDTS-1:0] acc_r_data_o
 );
-
 
     logic [NrAccRegs-1:0][NrCols-1:0][OutFmtWidth-1:0] acc_regs_q, acc_regs_d;
 
@@ -44,7 +44,6 @@ module auteur_ame_acc_regs
     end
 
     // read logic
-    assign acc_r_data_o = acc_regs_q[acc_sel_i];
     assign y_o = acc_regs_q[y_sel_i];
 
     // write logic
@@ -52,9 +51,20 @@ module auteur_ame_acc_regs
         acc_regs_d = acc_regs_q;
 
         // MRF writes and the CE writes are assumed to be mutually exclusive, otherwise the CE write has priority
-        if( acc_w_valid_i ) acc_regs_d[acc_sel_i] = acc_w_data_i;
+        if( acc_w_valid_i ) begin // only support bf16->fp32 move for now, TODO: support fp16->fp32 and fp32->fp32 move
+            acc_regs_d[acc_sel_i] = {acc_w_data_i, {(OutFmtWidth-AmeUDTS){1'b0}}};
+        end     
         if( acc_zero_valid_i  ) acc_regs_d[acc_sel_i] = '0;
         if( z_valid_i     ) acc_regs_d[z_sel_i] = z_i; 
+    end
+
+    // Datatype conversion fp32->bf16 TODO: support fp32->fp16 and fp32->fp32 move  
+    if( AmeUDTS < OutFmtWidth ) begin : 
+        for (genvar c = 0; c < NrCols; c++) begin :
+            assign acc_r_data_o[c] = acc_regs_q[acc_sel_i][c][OutFmtWidth-1:OutFmtWidth-AmeUDTS];
+        end
+    end else begin 
+        acc_r_data_o = acc_regs_q[acc_sel_i];
     end
 
 // check for write conflicts

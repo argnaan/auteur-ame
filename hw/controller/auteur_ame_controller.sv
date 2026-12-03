@@ -16,8 +16,8 @@ module auteur_ame_controller
     parameter bit          MoveFallThrough = 1'b1,
     parameter bit          LSUFallThrough = 1'b1,
 
-    parameter int unsigned RegStatusMaxPendingReads = 2*MMulQueueDepth + MoveQueueDepth + LSUQueueDepth,
     parameter int unsigned ResultFifoDepth = 4
+    localparam int unsigned RegStatusMaxPendingReads = 2*MMulQueueDepth + MoveQueueDepth + LSUQueueDepth,
 )(
     input logic clk_i,
     input logic rst_ni,
@@ -54,8 +54,11 @@ module auteur_ame_controller
     input logic                      mmul_done_i,
     input logic [NrAccRegsWidth-1:0] mmul_done_sel_i,
 
-    input logic                     load_done_i,
-    input logic [NrMRegsWidth-1:0]  load_done_sel_i
+    input logic                    load_done_i,
+    input logic [NrMRegsWidth-1:0] load_done_sel_i,
+
+    input logic                    store_done_i,
+    input logic [NrMRegsWidth-1:0] store_done_sel_i
 );
 
 // Control signals
@@ -121,6 +124,7 @@ auteur_ame_xif_decoder xif_decoder_i (
 
 // Commit queue
 auteur_ame_commit_queue #(
+    // todo: commit queue fall through 
     .QueueDepth(CommitQueueDepth)
 ) commit_queue_i (
     .clk_i  ( clk_i  ),
@@ -160,7 +164,7 @@ auteur_ame_decoder decoder_i (
 // reg status
 auteur_ame_reg_status  
 #(
-    .MaxPendingReads ( RegStatusMaxPendingReads)
+    .MaxPendingReads ( RegStatusMaxPendingReads )
 ) reg_status_i (
     .clk_i              ( clk_i     ),
     .rst_ni             ( rst_ni    ),
@@ -184,6 +188,9 @@ auteur_ame_reg_status
 
     .load_done_i         ( load_done_i         ),
     .load_done_sel_i     ( load_done_sel_i     ),
+
+    .store_done_i        ( store_done_i        ),
+    .store_done_sel_i    ( store_done_sel_i    ),
 
     .can_dispatch_o      ( can_dispatch         ),
     .can_issue_mmul_o    ( can_issue_mmul       ),
@@ -347,7 +354,7 @@ fifo_v3 #(
     .data_o     ( lsu_ctrl_o       )
 );
 
-assign lsu_ctrl_valid_o = lsu_queue_pop;
+assign lsu_ctrl_valid_o = ~lsu_queue_empty;
 
 
 // Result fifo 

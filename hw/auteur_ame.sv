@@ -4,11 +4,42 @@
 
 // Author: Andrea Argnani
 
+`include "hci_helpers.svh"
 
 module auteur_ame
-    import core_v_xif_pkg::*;
     import auteur_ame_pkg::*;
-(
+    import core_v_xif_pkg::*;
+    import hci_package::*;
+#(      
+    // Controller Parameters
+    parameter int unsigned CommitQueueDepth = 8,
+    parameter int unsigned MMulQueueDepth = 4,
+    parameter int unsigned MoveQueueDepth = 4,
+    parameter int unsigned LSUQueueDepth = 4, 
+    parameter bit          MMulFallThrough = 1'b1,
+    parameter bit          MoveFallThrough = 1'b1,
+    parameter bit          LSUFallThrough = 1'b1,
+    parameter int unsigned ResultFifoDepth = 4
+
+    // LSU Parameters
+    parameter int unsigned LSUFifoDepth = 2, // the FIFOs inside the LSU
+    parameter int unsigned NrBeats = 2, // FIXED, Do not change
+    parameter hci_size_parameter_t `HCI_SIZE_PARAM(tcdm) = '0
+
+    // local parameters
+    localparam int unsigned NrIn = AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth // 16 elements
+    localparam int unsigned RowDataWidth = AME_N * AME_UDSZ,                          // 64 bit
+    localparam int unsigned RowScaleWidth = NrIn / auteur_dtypes::BlockSize  * auteur_dtypes::ScaleWidth, // 8 bit
+    localparam int unsigned WideWordWidth = RowDataWidth + RowScaleWidth,             
+    localparam int unsigned WideWordWidthAcc = RowDataWidth,
+
+    localparam int unsigned MRegDataWidth = AME_N * RowDataWidth,       // 256 bit
+    localparam int unsigned MRegScaleWidth = AME_N * RowScaleWidth,     // 32 bit
+    localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth, // 288 bit
+
+    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats) / 32 * 32,  // 160  bit
+    parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
+)(
     input logic clk_i,
     input logic rst_ni,
 
@@ -46,7 +77,7 @@ module auteur_ame
 
     
     // Memory interface
-    // OBI ??? 
+    hci_core_intf.initiator tcdm 
 );
 
 
@@ -58,6 +89,8 @@ logic       move_ctrl_valid;
 move_ctrl_t move_ctrl;
 logic       lsu_ctrl_valid;
 logic       lsu_ctrl_ready;
+logic       lsu_ctrl_load_ready;
+logic       lsu_ctrl_store_ready;
 lsu_ctrl_t  lsu_ctrl;
 
 // done signals
@@ -65,16 +98,24 @@ logic                      mmul_done;
 logic [NrAccRegsWidth-1:0] mmul_done_sel;
 logic                      load_done; 
 logic [NrMRegsWidth-1:0]   load_done_sel;
+logic                      store_done;
+logic [NrMRegsWidth-1:0]   store_done_sel;
 
-// data
-logic [NrRows-1:0][WideWordWidth-1:0] x_data;
-logic [NrCols-1:0][WideWordWidth-1:0] w_data;
-logic [NrRows-1:0][NrCols-1:0][OutFmtWidth-1:0] acc_r_data;
-logic [NrRows-1:0][NrCols-1:0][OutFmtWidth-1:0] acc_w_data;
-logic [NrRows-1:0][WideWordWidth-1:0] mrf_r_data;
-logic [NrRows-1:0][WideWordWidth-1:0] mrf_w_data;
-logic [NrRows-1:0][WideWordWidth-1:0] mem_r_data;
-logic [NrRows-1:0][WideWordWidth-1:0] mem_w_data;
+// datapath
+logic [NrRows-1:0][WideWordWidth-1:0]    x_data;
+logic [NrCols-1:0][WideWordWidth-1:0]    w_data;
+logic [NrRows-1:0][WideWordWidthAcc-1:0] acc_r_data;
+logic [NrRows-1:0][WideWordWidthAcc-1:0] acc_w_data;
+
+// LSU-MRF interface
+logic                       mrf_w_valid;
+logic [$clog2(NrBeats)-1:0] mrf_w_beat;
+logic [NrMRegsWidth-1:0]    mrf_w_sel;
+logic [MemWDataWidth-1:0]   mrf_w_data;
+logic                       mrf_r_valid;
+logic [$clog2(NrBeats)-1:0] mrf_r_beat;
+logic [NrMRegsWidth-1:0]    mrf_r_sel;
+logic [MemRDataWidth-1:0]   mrf_r_data;
 
 
 // unused XIF interface signals:
@@ -87,7 +128,16 @@ assign x_mem_valid_o = 1'b0;
 assign x_mem_req_o = '0;
 
 // controller
-auteur_ame_controller auteur_ame_controller_i (
+auteur_ame_controller #(
+    .CommitQueueDepth   ( CommitQueueDepth  ),
+    .MMulQueueDepth     ( MMulQueueDepth    ),
+    .MoveQueueDepth     ( MoveQueueDepth    ),
+    .LSUQueueDepth      ( LSUQueueDepth     ),
+    .MMulFallThrough    ( MMulFallThrough   ),
+    .MoveFallThrough    ( MoveFallThrough   ),
+    .LSUFallThrough     ( LSUFallThrough    ),
+    .ResultFifoDepth    ( ResultFifoDepth   )
+) auteur_ame_controller_i (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
 
@@ -124,43 +174,58 @@ auteur_ame_controller auteur_ame_controller_i (
     .mmul_done_sel_i    ( mmul_done_sel     ),
 
     .load_done_i        ( load_done         ),
-    .load_done_sel_i    ( load_done_sel     )
+    .load_done_sel_i    ( load_done_sel     ),
+
+    .store_done_i       ( store_done        ),
+    .store_done_sel_i   ( store_done_sel    ),
 );
 
 
 // MRF
 auteur_ame_mrf #(
     .NrMRegs        ( NrMRegs               ),
-    .NrRows         ( NrRows                ),
+    .NrRows         ( AME_N                 ),
     .WideWordWidth  ( WideWordWidth         ),
-    .AccRowWidth    ( NrRows * OutFmtWidth  )
+    .AccRowWidth    ( WideWordWidthAcc      ),
 ) auteur_ame_mrf_i (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
 
+    // datapath R ports
     .x_sel_i          ( mmul_ctrl.x_sel        ),
     .x_data_o         ( x_data                 ),
 
     .w_sel_i          ( mmul_ctrl.w_sel        ),
     .w_data_o         ( w_data                 ),
 
+    // move R/W port
     .mat_w_valid_i    ( move_ctrl_valid & move_ctrl.is_mov_m_a ),
     .mat_zero_valid_i ( move_ctrl_valid & move_ctrl.is_zero_m  ),
     .mat_sel_i        ( move_ctrl.mat_sel       ),
     .mat_w_data_i     ( acc_r_data              ),
     .mat_r_data_o     ( acc_w_data              ),
 
-    .lsu_r_sel_i      ( lsu_ctrl.mat_sel        ),
-    .lsu_r_data_o     ( mrf_r_data              ),
+    // LSU R/W port
+    .lsu_w_valid_i          ( mrf_w_valid       ),
+    .lsu_w_beat_i           ( mrf_w_beat        ),
+    .lsu_w_sel_i            ( mrf_w_sel         ),
+    .lsu_w_data_i           ( mrf_w_data        ),
 
-    .lsu_w_valid_i    ( load_done               ),
-    .lsu_w_sel_i      ( load_done_sel           ),
-    .lsu_w_data_i     ( mrf_w_data              )
+    .lsu_r_valid_i          ( mrf_r_valid       ),
+    .lsu_r_beat_i           ( mrf_r_beat        ),
+    .lsu_r_sel_i            ( mrf_r_sel         ),
+    .lsu_r_data_o           ( mrf_r_data        )
 );
 
 
 // datapath
-auteur_ame_datapath auteur_ame_datapath_i (
+auteur_ame_datapath #(
+    .AmeUDSZ ( AME_UDSZ ),
+    .NrRows  ( AME_N    ),
+    .NrCols  ( AME_N    ),
+    .NrAccRegs ( NrAccRegs ),
+    // leave default values for the other parameters
+) auteur_ame_datapath_i (
     .clk_i  ( clk_i     ),
     .rst_ni ( rst_ni    ),
 
@@ -182,13 +247,47 @@ auteur_ame_datapath auteur_ame_datapath_i (
 );
 
 // LSU
-auteur_ame_lsu auteur_ame_lsu_i (
-    .clk_i(clk_i),
-    .rst_ni(rst_ni)
 
-    /*
-    to do
-    */
+assign lsu_ctrl_ready = lsu_ctrl.load_or_store ? lsu_ctrl_load_ready : 
+                                                 lsu_ctrl_store_ready;
+
+auteur_ame_lsu #(
+    .FifoDepth      ( LSUFifoDepth ),
+    .NrBeats        ( NrBeats   ),
+    .MRegDataWidth  ( MRegDataWidth ),
+    .MRegScaleWidth ( MRegScaleWidth ),
+    .MemRDataWidth  ( MemRDataWidth ),
+    .MemWDataWidth  ( MemWDataWidth ),
+    .`HCI_SIZE_PARAM(tcdm) ( `HCI_SIZE_PARAM(tcdm) )
+) auteur_ame_lsu_i (
+    .clk_i(clk_i),
+    .rst_ni(rst_ni),
+
+    // Control signals
+    .lsu_ctrl_valid_i       ( lsu_ctrl_valid        ),
+    .lsu_ctrl_load_ready_o  ( lsu_ctrl_load_ready   ),
+    .lsu_ctrl_store_ready_o ( lsu_ctrl_store_ready  ),
+    .lsu_ctrl_i             ( lsu_ctrl              ),
+     
+    // done signals
+    .load_done_valid_o      ( load_done         ),
+    .load_done_sel_o        ( load_done_sel     ),
+    .store_done_valid_o     ( store_done        ),
+    .store_done_sel_o       ( store_done_sel    ),
+
+    // memory interface
+    .tcdm                   ( tcdm                ),
+
+    // MRF interface
+    .mrf_w_valid_o          ( mrf_w_valid         ),
+    .mrf_w_beat_o           ( mrf_w_beat          ),
+    .mrf_w_sel_o            ( mrf_w_sel           ),
+    .mrf_w_data_o           ( mrf_w_data          ),
+
+    .mrf_r_valid_o          ( mrf_r_valid         ),
+    .mrf_r_beat_o           ( mrf_r_beat          ),
+    .mrf_r_sel_o            ( mrf_r_sel           ),
+    .mrf_r_data_i           ( mrf_r_data          )
 );
 
 endmodule

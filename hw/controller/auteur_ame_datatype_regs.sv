@@ -7,7 +7,11 @@
 module auteur_ame_datatype_regs
     import auteur_ame_pkg::*;
     import auteur_ame_instr_pkg::*;
-(
+#(
+    parameter int unsigned NrInFormats = auteur_dtypes::NrElementTypes,
+    parameter int unsigned NrScaleFormats = auteur_dtypes::NrScaleTypes,
+    parameter int unsigned NrOutFormats = auteur_dtypes::NrOutTypes,
+)(
     input logic clk_i,
     input logic rst_ni,
 
@@ -62,18 +66,18 @@ always_comb begin
     // SET MREGISTER DATATYPE
     if ( operation_i == OP_MSETTYP ) begin
         casez (datatype_encoding_i)
-            ENC_INT4:    begin
-                dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT4;
-                dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
-            end
-            ENC_INT8:    begin
-                dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT8;
-                dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
-            end
-            ENC_INT16:   begin
-                dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT16;
-                dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
-            end
+            // ENC_INT4:    begin
+            //     dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT4;
+            //     dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
+            // end
+            // ENC_INT8:    begin
+            //     dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT8;
+            //     dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
+            // end
+            // ENC_INT16:   begin
+            //     dt_m_data_d[reg_use_i.m_rd_sel] = IN_INT16;
+            //     dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
+            // end
             ENC_FP16:    begin
                 dt_m_data_d[reg_use_i.m_rd_sel] = IN_FP16;
                 dt_m_is_block_scaled_d[reg_use_i.m_rd_sel] = 1'b0;
@@ -123,7 +127,7 @@ always_comb begin
     // SET ACCUMULATOR DATATYPE
     if ( operation_i == OP_ASETTYP ) begin
         casez (datatype_encoding_i)
-            ENC_FP16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP16;
+            // ENC_FP16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP16;
             ENC_BF16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_BF16;
             // ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
             default:acc_set_type_unsupported = 1'b1;
@@ -169,4 +173,4 @@ assign fmt_cfg_o = '{
     out_fmt: dt_acc_q[reg_use_i.acc_rd_sel]
 };
 
-endmodule 
+endmodule // auteur_ame_datatype_regs

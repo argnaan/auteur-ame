@@ -32,6 +32,9 @@ module auteur_ame_reg_status
     input logic                     load_done_i,
     input logic [NrMRegsWidth-1:0]  load_done_sel_i,
 
+    input logic                     store_done_i,
+    input logic [NrMRegsWidth-1:0]  store_done_sel_i,
+
     // outputs
     output logic can_dispatch_o,
     output logic can_issue_mmul_o,
@@ -114,7 +117,7 @@ always_comb begin
         accreg_status_d [ mmul_ctrl_i.yz_sel ].pending_r -= 1'b1;
     end
 
-    if (move_ctrl_valid_i) begin // also clear pending write as it is one cycle move
+    if (move_ctrl_valid_i) begin // also clear pending write as it is done in one cycle
         if (move_ctrl_i.is_mov_a_m) begin
             mreg_status_d [ move_ctrl_i.mat_sel ].pending_r -= 1'b1;
             accreg_status_d [ move_ctrl_i.acc_sel ].pending_w = 1'b0;
@@ -128,10 +131,6 @@ always_comb begin
         end
     end
 
-    if( lsu_ctrl_valid_i && lsu_ctrl_i.load_or_store ) begin
-        mreg_status_d [ lsu_ctrl_i.mat_sel ].pending_r -= 1'b1;
-    end
-
     // at done: clear pending write
     if (mmul_done_i) begin
         accreg_status_d [ mmul_done_sel_i ].pending_w = 1'b0;
@@ -139,6 +138,10 @@ always_comb begin
 
     if (load_done_i) begin
         mreg_status_d [ load_done_sel_i ].pending_w = 1'b0;
+    end
+    // store_done: decrement pending reads
+    if (store_done_i) begin
+        mreg_status_d [ store_done_sel_i ].pending_r -= 1'b1;
     end
 end
 

@@ -83,7 +83,6 @@ module hci_core_source_ext_addr
   import hci_package::*;
 #(
   // Stream interface params
-  parameter int unsigned TRANS_CNT            = 16,
   parameter int unsigned ADDR_MIS_DEPTH       = 8, // Beware: this must be >= the maximum latency between TCDM gnt and TCDM r_valid!!!
   parameter int unsigned MISALIGNED_ACCESSES  = 1,
   parameter int unsigned PASSTHROUGH_FIFO     = 0,
