@@ -5,9 +5,9 @@
 // Author: Andrea Argnani 
 
 package auteur_ame_pkg;
-  import auteur_dtypes::NrInFormats;
-  import auteur_dtypes::NrScaleFormats;
-  import auteur_dtypes::NrOutFormats;
+  import auteur_dtypes::NrElementTypes;
+  import auteur_dtypes::NrScaleTypes;
+  import auteur_dtypes::NrOutTypes;
 
   parameter int unsigned AME_N = 4;
   parameter int unsigned AME_UDSZ = 16; 
@@ -16,15 +16,28 @@ package auteur_ame_pkg;
   parameter int unsigned NrAccRegs = 16;
 
   parameter int unsigned AddrWidth = 32;
-  
+
   localparam int unsigned NrMRegsWidth = $clog2(NrMRegs);
   localparam int unsigned NrAccRegsWidth = $clog2(NrAccRegs);
 
-  localparam type fmt_cfg_t = struct packed {
-    logic [cf_math_pkg::idx_width(NrInFormats)-1:0]    in_fmt;
-    logic [cf_math_pkg::idx_width(NrScaleFormats)-1:0] scale_fmt;
-    logic [cf_math_pkg::idx_width(NrOutFormats)-1:0]   out_fmt;
-  };
+  // All this parameters to calculate the Width of the memory interfaces
+  localparam int unsigned NrIn = AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth // 16 elements
+  localparam int unsigned RowDataWidth = AME_N * AME_UDSZ,                          // 64 bit
+  localparam int unsigned RowScaleWidth = NrIn / auteur_dtypes::BlockSize  * auteur_dtypes::ScaleWidth, // 8 bit
+  localparam int unsigned WideWordWidth = RowDataWidth + RowScaleWidth,             
+  localparam int unsigned WideWordWidthAcc = RowDataWidth,
+  localparam int unsigned MRegDataWidth = AME_N * RowDataWidth,       // 256 bit
+  localparam int unsigned MRegScaleWidth = AME_N * RowScaleWidth,     // 32 bit
+  localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth, // 288 bit
+  parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32 * 32,  // 160  bit
+  parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
+
+  typedef struct packed {
+    logic                                              is_block_scaled;
+    logic [cf_math_pkg::idx_width(NrElementTypes)-1:0] in_fmt;
+    logic [cf_math_pkg::idx_width(NrScaleTypes)-1:0]   scale_fmt;
+    logic [cf_math_pkg::idx_width(NrOutTypes)-1:0]     out_fmt;
+  } fmt_cfg_t;
 
   typedef struct packed {
       fmt_cfg_t fmt_cfg;
@@ -93,8 +106,8 @@ package auteur_ame_pkg;
     IN_FP4 = 0,
     IN_FP8_E4M3 = 1,
     IN_FP8_E5M2 = 2,
-    IN_FP16 = 3,
-    IN_BF16 = 4
+    IN_BF16 = 3
+    IN_FP16 = 4,
   } input_formats_t;
 
   typedef enum logic [$clog2(NrScaleFormats)-1:0] {

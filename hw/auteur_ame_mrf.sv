@@ -57,7 +57,7 @@ localparam int unsigned RegScaleWidth = NrRows*RowScaleWidth;  // 32
 logic [NrMRegs-1:0][NrRows-1:0][WideWordWidth-1:0] mem;
 
 // Write logic
-for (genvar m = 0; m < NrMRegs; m++) begin
+for (genvar m = 0; m < NrMRegs; m++) begin : gen_mrf_write
     
     logic [NrRows-1:0][RowDataWidth-1:0] wdata;
     logic [NrRows-1:0][RowScaleWidth-1:0] wscale;
@@ -99,13 +99,13 @@ for (genvar m = 0; m < NrMRegs; m++) begin
         end
     end
 
-    for(genvar r = 0; r < NrRows/2; r++) begin
+    for(genvar r = 0; r < NrRows/2; r++) begin : gen_mreg_low
         always_latch begin
             if(wen_data_low) mem[m][r][RowDataWidth-1:0] <= wdata[r];
             if(wen_scale) mem[m][r][WideWordWidth-1: RowDataWidth] <= wscale[r];
         end
     end
-    for(genvar r = NrRows/2; r < NrRows; r++) begin
+    for(genvar r = NrRows/2; r < NrRows; r++) begin : gen_mreg_high
         always_latch begin
             if(wen_data_high) mem[m][r][RowDataWidth-1:0] <= wdata[r];
             if(wen_scale) mem[m][r][WideWordWidth-1: RowDataWidth] <= wscale[r];

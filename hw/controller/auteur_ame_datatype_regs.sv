@@ -10,7 +10,7 @@ module auteur_ame_datatype_regs
 #(
     parameter int unsigned NrInFormats = auteur_dtypes::NrElementTypes,
     parameter int unsigned NrScaleFormats = auteur_dtypes::NrScaleTypes,
-    parameter int unsigned NrOutFormats = auteur_dtypes::NrOutTypes,
+    parameter int unsigned NrOutFormats = auteur_dtypes::NrOutTypes
 )(
     input logic clk_i,
     input logic rst_ni,
@@ -30,10 +30,10 @@ logic m_set_type_unsupported ;
 logic acc_set_type_unsupported ;
 
 // datatype registers
-logic [NrMRegs-1:0][$clog2(NrInFormats)-1:0]     dt_m_data_d, dt_m_data_q;
-logic [NrMRegs-1:0][$clog2(NrScaleFormats)-1:0]  dt_m_scale_d, dt_m_scale_q;
-logic [NrMRegs-1:0]                              dt_m_is_block_scaled_d, dt_m_is_block_scaled_q;
-logic [NrAccRegs-1:0][$clog2(NrOutFormats)-1:0]  dt_acc_d, dt_acc_q;
+logic [NrMRegs-1:0][cf_math_pkg::(NrInFormats)-1:0]     dt_m_data_d, dt_m_data_q;
+logic [NrMRegs-1:0][cf_math_pkg::(NrScaleFormats)-1:0]  dt_m_scale_d, dt_m_scale_q;
+logic [NrMRegs-1:0]                                     dt_m_is_block_scaled_d, dt_m_is_block_scaled_q;
+logic [NrAccRegs-1:0][cf_math_pkg::idx_width(NrOutFormats)-1:0]  dt_acc_d, dt_acc_q;
 
 // Sequential logic for registers
 always_ff @(posedge clk_i or negedge rst_ni) begin
@@ -128,8 +128,8 @@ always_comb begin
     if ( operation_i == OP_ASETTYP ) begin
         casez (datatype_encoding_i)
             // ENC_FP16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP16;
-            ENC_BF16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_BF16;
-            // ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
+            // ENC_BF16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_BF16;
+            ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
             default:acc_set_type_unsupported = 1'b1;
         endcase
     end
@@ -148,13 +148,11 @@ always_comb begin
         OP_MSS_1R:          unsupported_o = 1'b0;
         OP_CSRR:            unsupported_o = 1'b0;
         OP_CSRW:            unsupported_o = 1'b0;
-        OP_MMOV_A_M:    // TODO: add support for bf16<--fp32 move (non AME standard) 
-            unsupported_o = ~((dt_acc_q[reg_use_i.acc_rd_sel] == OUT_FP16 && dt_m_data_q[reg_use_i.m_rs0_sel] == IN_FP16) ||
-                              (dt_acc_q[reg_use_i.acc_rd_sel] == OUT_BF16 && dt_m_data_q[reg_use_i.m_rs0_sel] == IN_BF16) );
+        OP_MMOV_A_M:    // TODO: this only supports fp32<--bf16 move (non AME standard) 
+            unsupported_o = ~(dt_acc_q[reg_use_i.acc_rd_sel] == OUT_FP32 && dt_m_data_q[reg_use_i.m_rs0_sel] == IN_BF16);
                 
-        OP_MMOV_M_A:
-            unsupported_o = ~((dt_acc_q[reg_use_i.acc_rs_sel] == OUT_FP16 && dt_m_data_q[reg_use_i.m_rd_sel] == IN_FP16) ||
-                              (dt_acc_q[reg_use_i.acc_rs_sel] == OUT_BF16 && dt_m_data_q[reg_use_i.m_rd_sel] == IN_BF16));
+        OP_MMOV_M_A:   // TODO: this only supports bf16<--fp32 move (non AME standard) 
+            unsupported_o = ~(dt_acc_q[reg_use_i.acc_rs_sel] == OUT_FP32 && dt_m_data_q[reg_use_i.m_rd_sel] == IN_BF16);
         
         OP_MMULBTACC_2D:
             unsupported_o = (dt_m_data_q[reg_use_i.m_rs0_sel] != dt_m_data_q[reg_use_i.m_rs1_sel]) ||
@@ -164,7 +162,7 @@ always_comb begin
     endcase
 end
 
-// mmul fmt congfig output
+// mmul fmt config output
 assign fmt_cfg_valid_o = in_valid_i & (operation_i == OP_MMULBTACC_2D);
 assign fmt_cfg_o = '{
     is_block_scaled: dt_m_is_block_scaled_q[reg_use_i.m_rs0_sel],

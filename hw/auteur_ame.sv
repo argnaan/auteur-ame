@@ -37,7 +37,7 @@ module auteur_ame
     localparam int unsigned MRegScaleWidth = AME_N * RowScaleWidth,     // 32 bit
     localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth, // 288 bit
 
-    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats) / 32 * 32,  // 160  bit
+    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32 * 32,  // 160  bit
     parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
 )(
     input logic clk_i,
@@ -185,8 +185,10 @@ auteur_ame_controller #(
 auteur_ame_mrf #(
     .NrMRegs        ( NrMRegs               ),
     .NrRows         ( AME_N                 ),
-    .WideWordWidth  ( WideWordWidth         ),
-    .AccRowWidth    ( WideWordWidthAcc      ),
+    .RowDataWidth   ( RowDataWidth          ),
+    .RowScaleWidth  ( RowScaleWidth         ),
+    .MemWDataWidth  ( MemWDataWidth         ),
+    .MemRDataWidth  ( MemRDataWidth         )
 ) auteur_ame_mrf_i (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
@@ -223,16 +225,15 @@ auteur_ame_datapath #(
     .AmeUDSZ ( AME_UDSZ ),
     .NrRows  ( AME_N    ),
     .NrCols  ( AME_N    ),
-    .NrAccRegs ( NrAccRegs ),
+    .NrAccRegs ( NrAccRegs )
     // leave default values for the other parameters
 ) auteur_ame_datapath_i (
     .clk_i  ( clk_i     ),
     .rst_ni ( rst_ni    ),
 
-    .fmt_cfg_valid_i    ( mmul_ctrl_valid ),
-    .fmt_cfg_i          ( mmul_ctrl.fmt_cfg ),
-    .in_valid_i         ( mmul_ctrl_valid ),
-    .yz_sel_i           ( mmul_ctrl.yz_sel ),
+    .mmul_ctrl_valid_i  ( mmul_ctrl_valid   ),
+    .mmul_ctrl_i        ( mmul_ctrl         ),
+    
     .x_i                ( x_data          ),
     .w_i                ( w_data          ),
 
@@ -248,8 +249,8 @@ auteur_ame_datapath #(
 
 // LSU
 
-assign lsu_ctrl_ready = lsu_ctrl.load_or_store ? lsu_ctrl_load_ready : 
-                                                 lsu_ctrl_store_ready;
+assign lsu_ctrl_ready = lsu_ctrl.load_or_store ? lsu_ctrl_store_ready : 
+                                                 lsu_ctrl_load_ready;
 
 auteur_ame_lsu #(
     .FifoDepth      ( LSUFifoDepth ),

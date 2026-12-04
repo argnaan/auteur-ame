@@ -318,13 +318,9 @@ assign move_ctrl_valid_o = move_queue_pop;
 
 // LSU queue
 
-assign lsu_queue_push = dispatch_handshake & 
-                        (queue_dest == QUEUE_LSU) &
-                        ~unsupported ;
+assign lsu_queue_push = dispatch_handshake & (queue_dest == QUEUE_LSU) & ~unsupported ;
 
-assign lsu_queue_pop = ~lsu_queue_empty & 
-                        can_issue_lsu   &
-                        lsu_ctrl_ready_i;
+assign lsu_queue_pop = ~lsu_crtl_valid_o & lsu_ctrl_ready_i;
 
 assign lsu_queue_in = '{
     load_or_store: (dispatch_op == OP_MSS_1R), // 0=load, 1=store
@@ -354,7 +350,7 @@ fifo_v3 #(
     .data_o     ( lsu_ctrl_o       )
 );
 
-assign lsu_ctrl_valid_o = ~lsu_queue_empty;
+assign lsu_ctrl_valid_o = ~lsu_queue_empty & can_issue_lsu;;
 
 
 // Result fifo 

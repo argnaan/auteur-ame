@@ -8,36 +8,35 @@ package:
   name: auteur-ame
 
 dependencies:
-  auteur:       { git: "https://github.com/argnaan/auteur.git", rev: "0723411" }
+  auteur:       { git: "https://github.com/argnaan/auteur.git", rev: "edb6486" }
   hci:          { git: "https://github.com/pulp-platform/hci.git", version: "2.6.3" }
   common_cells: { git: "https://github.com/pulp-platform/common_cells.git", version: "1.39.0" }
   cv32e40px:    { git: "https://github.com/FondazioneChipsIT/cv32e40px", rev: "7c3f59a" }
 
-export_include_dirs:
-  - hw/include
 
 sources:
   files:
     - hw/pkg/core_v_xif_pkg.sv
     - hw/pkg/auteur_ame_instr_pkg.sv
     - hw/pkg/auteur_ame_pkg.sv
-    - hw/auteur_ame_fifo.sv
-    - hw/auteur_ame_dotp.sv 
-    - hw/auteur_ame_packer.sv
-    - hw/auteur_ame_unpacker.sv
-    - hw/auteur_ame_ce.sv
+    - hw/controller/auteur_ame_xif_decoder.sv
+    - hw/controller/auteur_ame_decoder.sv
+    - hw/controller/auteur_ame_reg_status.sv
+    - hw/controller/auteur_ame_datatype_regs.sv
+    - hw/controller/auteur_ame_csrs.sv
+    - hw/controller/auteur_ame_controller.sv
+    - hw/lsu/hci_core_source_ext_addr.sv
+    - hw/lsu/hci_core_sink_ext_data.sv
+    - hw/lsu/auteur_ame_lsu.sv
+    - hw/auteur_ame_mrf.sv
     - hw/auteur_ame_acc_regs.sv
     - hw/auteur_ame_datapath.sv
-    - hw/auteur_ame_decoder.sv
-    - hw/auteur_ame_xif_decoder.sv
-    - hw/auteur_ame_reg_status.sv
-    - hw/auteur_ame_datatype_regs.sv
-    - hw/auteur_ame_csrs.sv
-    - hw/auteur_ame_controller.sv
-    - hw/auteur_ame_mrf.sv
-    - hw/auteur_ame_lsu.sv
     - hw/auteur_ame.sv
     
-    - targets: test
+    - target: test_cv32e40px
       files:
-        #- sim/src/
+        - hw/auteur_ame_core_wrapper.sv
+    
+    - target: any(test_cv32e40px)
+      files:
+        - sim/src/tb_dummy_memory.sv

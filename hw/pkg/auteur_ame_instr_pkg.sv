@@ -43,7 +43,7 @@ package auteur_ame_instr_pkg;
 
 
 
-    // Suppported datatypes AME encoding:
+    // Supported datatypes AME encoding:
     
     // standard integer datatype formats
     //                                       31    30     29  28:27               26:9            8     7:0
@@ -67,14 +67,14 @@ package auteur_ame_instr_pkg;
     /*  S: ScaleEnable [19]
             0 = ordinary compute
             1 = use block scales
-        B: Block size [18:17]  --> modified in respect to the original BOSC proposal  
+        B: Block size [18:17]  --> modified with respect to the original BOSC proposal  
             00 = 8; 
             01 = 16;
             10 = 32;
             11 = reserved
         F: Scale format [16:15]
             00 = E8M0
-            01 = E4M3           --> addition in respect to the original BOSC proposal to support NVFP4 
+            01 = E4M3           --> addition with respect to the original BOSC proposal to support NVFP4 
             10 / 11 = reserved
     */
     // Block size in bits here is always 64 bits, so 16 for 4 bit element, 8 for 8 bit element. 

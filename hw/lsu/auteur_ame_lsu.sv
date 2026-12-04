@@ -18,7 +18,7 @@ module auteur_ame_lsu
                                             (AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth) / auteur_dtypes::BlockSize  *
                                             auteur_dtypes::ScaleWidth, // = 32 bit
     localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth,
-    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats) / 32) * 32, // 160  bit
+    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31) / 32) * 32, // 160  bit
     parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
     parameter hci_size_parameter_t `HCI_SIZE_PARAM(tcdm) = '0
 )(
@@ -113,11 +113,13 @@ assign load_addr.valid = (load_beat_cnt_q != 'b0 ||
                          lsu_ctrl_valid_i && lsu_ctrl_i.load_or_store == 1'b0 ) &&
                          ~mrf_ctrl_load_fifo_full;
 assign load_addr.data  = ({lsu_ctrl_i.addr[AddrWidth-1:2], 2'b0}) + load_beat_cnt_q * (MemRDataWidth / 8);
+assign load_addr.strb  = '1;
 
 assign store_addr.valid = (store_beat_cnt_q != 'b0 ||
                           lsu_ctrl_valid_i && lsu_ctrl_i.load_or_store == 1'b1) &&
                           ~mrf_ctrl_store_fifo_full;
 assign store_addr.data  = lsu_ctrl_i.addr + store_beat_cnt_q * (MemWDataWidth / 8);
+assign store_addr.strb = '1;
 
 
 // data stream:
@@ -148,8 +150,8 @@ hci_core_source_ext_addr
     .clear_i    ( 1'b0 ),
     .enable_i   ( 1'b1 ),
 
-    .addr_stream ( load_addr ),
-    .stream      ( load_data ),
+    .addr   ( load_addr ),
+    .stream ( load_data ),
 
     .tcdm   ( tcdm_mux_in[0] )
 );
@@ -157,7 +159,6 @@ hci_core_source_ext_addr
 hci_core_sink_ext_addr
 #(
     .MISALIGNED_ACCESSES    ( 1'b1      ),
-    .PASSTHROUGH_FIFO       ( 1'b1      ),
     .ADDR_WIDTH             ( AddrWidth ),
     .ADDR_FIFO_DEPTH        ( FifoDepth ),
     .`HCI_SIZE_PARAM(tcdm) ( `HCI_SIZE_PARAM(tcdm_mux_in) )

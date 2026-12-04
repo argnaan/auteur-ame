@@ -165,9 +165,9 @@ def main():
         f.write("#ifndef MATRIX_DATA_H\n#define MATRIX_DATA_H\n\n#include <stdint.h>\n\n")
         f.write(f"#define IN_FMT {in_fmt.name.upper()}\n\n") 
         f.write(f"#define M {M}\n#define N {N}\n#define K {K}\n\n")
-        write_array_packed(f, "x", pack_tiles(x_data_tiles, x_scale_tiles, in_fmt.data_size))
-        write_array_packed(f, "w", pack_tiles(w_data_tiles, w_scale_tiles, in_fmt.data_size))
-        write_array_float(f, "z_expected", z_expected_tiles.flatten())
+        write_array_packed(f, "matX", pack_tiles(x_data_tiles, x_scale_tiles, in_fmt.data_size))
+        write_array_packed(f, "matW", pack_tiles(w_data_tiles, w_scale_tiles, in_fmt.data_size))
+        write_array_float(f, "matZ_gold", z_expected_tiles.flatten())
         f.write("#endif\n")
 
 if __name__ == "__main__":
