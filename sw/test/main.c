@@ -4,10 +4,11 @@
 
 // Author: Andrea Argnani
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stdint.h>
 
 #include "auteur_ame.h"
+#include "tinyprintf.h"
+
 #include "matrix_data.h"
 
 #define RESULT_ADDR 0x80000000
@@ -64,7 +65,7 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
     for (int m=0; m<dimM; m += ame_n){
         uint32_t* ptr_W_n_base = w;
         for (int n=0; n<dimN; n+= ame_n){
-            asm volatile("mzero acc0");
+            asm volatile("mzero.2d.acc acc0");
             uint32_t* ptr_X = ptr_X_m_base;
             uint32_t* ptr_W = ptr_W_n_base;
             for(int k=0; k<dimK; k+=ame_n*pack_factor){
@@ -74,8 +75,8 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
                 ptr_W += tile_size;
                 asm volatile("mmulbtacc.2d acc0, m0, m1");
             }
-            asm volatile("mmove.m.a m2, acc0");
-            asm volatile("mst.1r m2, %0" : : "r"(ptr_Z_base): "memory");
+            asm volatile("mmov.m.a m2, acc0");
+            asm volatile("mss.1r m2, %0" : : "r"(ptr_Z_base): "memory");
             ptr_W_n_base += row_tile_size;
             ptr_Z_base += step_Z;
         }
@@ -88,9 +89,9 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
 int main(){
     tfp_printf("Starting test...\n");
 
-    matmul_1x1(matX, matW, matZ, M, N, K);
+    matmul_1x1((uint32_t*)matX, (uint32_t*)matW, matZ, M, N, K);
 
-    int errors = check_results(matZ, matZ_gold, M*N, 0.01f);
+    int errors = check_results(matZ, (float*)matZ_gold, M*N, 0.01f);
     tfp_printf("Test completed with: %d errors\n", errors);
 
     *((volatile uint32_t*)RESULT_ADDR) = (uint32_t)errors;    

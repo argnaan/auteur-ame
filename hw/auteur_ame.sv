@@ -113,11 +113,11 @@ logic [NrRows-1:0][WideWordWidthAcc-1:0] acc_w_data;
 logic                       mrf_w_valid;
 logic [$clog2(NrBeats)-1:0] mrf_w_beat;
 logic [NrMRegsWidth-1:0]    mrf_w_sel;
-logic [MemWDataWidth-1:0]   mrf_w_data;
+logic [MemRDataWidth-1:0]   mrf_w_data; // write data to MRF, read from mem)
 logic                       mrf_r_valid;
 logic [$clog2(NrBeats)-1:0] mrf_r_beat;
 logic [NrMRegsWidth-1:0]    mrf_r_sel;
-logic [MemRDataWidth-1:0]   mrf_r_data;
+logic [MemWDataWidth-1:0]   mrf_r_data; // read data from MRF, write to mem)
 
 
 // unused XIF interface signals:

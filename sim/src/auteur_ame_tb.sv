@@ -325,7 +325,8 @@ module auteur_ame_tb
 
   initial begin
     integer id;
-    int cnt_rd = 0, cnt_wr = 0;
+    automatic int cnt_rd = 0;
+    automatic int cnt_wr = 0;
 
     if (!$value$plusargs("STIM_INSTR=%s", stim_instr)) stim_instr = DEFAULT_STIM_INSTR;
     if (!$value$plusargs("STIM_DATA=%s", stim_data)) stim_data = DEFAULT_STIM_DATA;

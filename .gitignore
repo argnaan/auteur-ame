@@ -1,6 +1,14 @@
 # Object files
 *.o
-golden_model/build/
+
+# cmodel build
+cmodel/build/
+
+# sw build
+sw/build/
+
+# rtl build
+sim/vsim/
 
 # Bender files
 .bender/

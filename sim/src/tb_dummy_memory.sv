@@ -77,7 +77,7 @@ module tb_dummy_memory
       assign tcdm[ii].r_valid = tcdm_r_valid [ii];
     end
 
-    always_ff @(posedge clk_i)
+    always @(posedge clk_i) // always instead of always_ff to avoid multiple drivers errors
     begin
       if(randomize_i)
         for(int i=0; i<MEMORY_SIZE; i++)
@@ -99,7 +99,7 @@ module tb_dummy_memory
         end
   endgenerate
 
-  always_ff @(posedge clk_i or negedge rst_ni) begin : dummy_proc
+  always @(posedge clk_i or negedge rst_ni) begin : dummy_proc // always instead of always_ff to avoid multiple drivers errors
     if (~rst_ni) begin
       tcdm_r_data_int <= '0;
       tcdm_r_valid_int <= '0;

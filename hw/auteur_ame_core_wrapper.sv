@@ -8,6 +8,7 @@
 
 module auteur_ame_core_wrapper 
     import core_v_xif_pkg::*;
+    import hci_package::*;
 #(
     // core parameters: 
     parameter COREV_PULP = 0, // PULP ISA Extension (incl. custom CSRs and hardware loop, excl. cv.elw)
@@ -157,21 +158,19 @@ cv32e40px_top #(
     .x_commit_o          ( x_commit             ),
 
     // Memory request/response Interface
-    .x_mem_valid_o       ( x_mem_valid          ),
-    .x_mem_ready_i       ( x_mem_ready          ),
-    .x_mem_req_o         ( x_mem_req            ),
-    .x_mem_resp_i        ( x_mem_resp           ),
+    .x_mem_valid_i       ( x_mem_valid          ),
+    .x_mem_ready_o       ( x_mem_ready          ),
+    .x_mem_req_i         ( x_mem_req            ),
+    .x_mem_resp_o        ( x_mem_resp           ),
 
     // Memory Result Interface
     .x_mem_result_valid_o( x_mem_result_valid   ),
     .x_mem_result_o      ( x_mem_result         ),
-    .x_mem_result_ready_i( x_mem_result_ready   ),
-    .x_mem_result_valid_i( x_mem_result_valid   ),
 
     // Result Interface
-    .x_result_valid_o    ( x_result_valid       ),
-    .x_result_ready_i    ( x_result_ready       ),
-    .x_result_o          ( x_result             ),
+    .x_result_valid_i    ( x_result_valid       ),
+    .x_result_ready_o    ( x_result_ready       ),
+    .x_result_i          ( x_result             ),
 
 
     // Interrupt inputs

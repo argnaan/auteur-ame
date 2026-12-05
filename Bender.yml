@@ -12,7 +12,8 @@ dependencies:
   hci:          { git: "https://github.com/pulp-platform/hci.git", version: "2.6.3" }
   common_cells: { git: "https://github.com/pulp-platform/common_cells.git", version: "1.39.0" }
   cv32e40px:    { git: "https://github.com/FondazioneChipsIT/cv32e40px", rev: "7c3f59a" }
-
+  fpnew:        { git: "https://github.com/pulp-platform/fpnew.git", rev: "79e4531" } # ovveride cv32e40px fpnew dependency which is wrong
+                                                                                      # this is the same version in cv32e40px/rtl/vendor
 
 sources:
   files:
@@ -24,6 +25,7 @@ sources:
     - hw/controller/auteur_ame_reg_status.sv
     - hw/controller/auteur_ame_datatype_regs.sv
     - hw/controller/auteur_ame_csrs.sv
+    - hw/controller/auteur_ame_commit_queue.sv
     - hw/controller/auteur_ame_controller.sv
     - hw/lsu/hci_core_source_ext_addr.sv
     - hw/lsu/hci_core_sink_ext_addr.sv
@@ -33,10 +35,10 @@ sources:
     - hw/auteur_ame_datapath.sv
     - hw/auteur_ame.sv
     
-    - target: test_cv32e40px
+    - target: test_auteur_ame
       files:
         - hw/auteur_ame_core_wrapper.sv
-    
-    - target: any(test_cv32e40px)
-      files:
         - sim/src/tb_dummy_memory.sv
+        - sim/src/auteur_ame_tb.sv
+        - sim/src/auteur_ame_tb_wrap.sv
+        
