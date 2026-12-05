@@ -13,10 +13,8 @@ module auteur_ame_lsu
     parameter int unsigned FifoDepth = 2,
     parameter int unsigned NrBeats = 2, // FIXED, Do not change
 
-    parameter int unsigned MRegDataWidth = AME_N*AME_N*AME_UDSZ,
-    parameter int unsigned MRegScaleWidth = AME_N * 
-                                            (AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth) / auteur_dtypes::BlockSize  *
-                                            auteur_dtypes::ScaleWidth, // = 32 bit
+    parameter int unsigned MRegDataWidth = auteur_ame_pkg::MRegDataWidth, 
+    parameter int unsigned MRegScaleWidth = auteur_ame_pkg::MRegScaleWidth,
     localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth,
     parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31) / 32) * 32, // 160  bit
     parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
@@ -65,7 +63,7 @@ hwpe_stream_intf_stream #(
 );
 
 localparam hci_size_parameter_t `HCI_SIZE_PARAM(tcdm_mux_in) = `HCI_SIZE_PARAM(tcdm);
-`HCI_INTF_ARRAY(tcdm_mux_in, clk_i, 0:1)
+`HCI_INTF_ARRAY(tcdm_mux_in, clk_i, 0:1);
 
 
 // MRF control stream:

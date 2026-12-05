@@ -20,17 +20,19 @@ package auteur_ame_pkg;
   localparam int unsigned NrMRegsWidth = $clog2(NrMRegs);
   localparam int unsigned NrAccRegsWidth = $clog2(NrAccRegs);
 
+  localparam int unsigned NrBeats = 2; // FIXED, Do not change
+
   // All this parameters to calculate the Width of the memory interfaces
-  localparam int unsigned NrIn = AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth // 16 elements
-  localparam int unsigned RowDataWidth = AME_N * AME_UDSZ,                          // 64 bit
-  localparam int unsigned RowScaleWidth = NrIn / auteur_dtypes::BlockSize  * auteur_dtypes::ScaleWidth, // 8 bit
-  localparam int unsigned WideWordWidth = RowDataWidth + RowScaleWidth,             
-  localparam int unsigned WideWordWidthAcc = RowDataWidth,
-  localparam int unsigned MRegDataWidth = AME_N * RowDataWidth,       // 256 bit
-  localparam int unsigned MRegScaleWidth = AME_N * RowScaleWidth,     // 32 bit
-  localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth, // 288 bit
-  parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32 * 32,  // 160  bit
-  parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
+  localparam int unsigned NrIn = AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth; // 16 elements
+  localparam int unsigned RowDataWidth = AME_N * AME_UDSZ;                          // 64 bit
+  localparam int unsigned RowScaleWidth = NrIn / auteur_dtypes::BlockSize  * auteur_dtypes::ScaleWidth; // 8 bit
+  localparam int unsigned WideWordWidth = RowDataWidth + RowScaleWidth;             
+  localparam int unsigned WideWordWidthAcc = RowDataWidth;
+  localparam int unsigned MRegDataWidth = AME_N * RowDataWidth;       // 256 bit
+  localparam int unsigned MRegScaleWidth = AME_N * RowScaleWidth;     // 32 bit
+  localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth; // 288 bit
+  parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32) * 32;  // 160  bit
+  parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats;           // 128  bit
 
   typedef struct packed {
     logic                                              is_block_scaled;
@@ -102,20 +104,20 @@ package auteur_ame_pkg;
 
   // datatype enum
   // the orderd must match the order of auteur/cfg/auteur_dtypes.sv
-  typedef enum logic [$clog2(NrInFormats)-1:0] {
+  typedef enum logic [$clog2(NrElementTypes)-1:0] {
     IN_FP4 = 0,
     IN_FP8_E4M3 = 1,
     IN_FP8_E5M2 = 2,
-    IN_BF16 = 3
-    IN_FP16 = 4,
+    IN_BF16 = 3,
+    IN_FP16 = 4
   } input_formats_t;
 
-  typedef enum logic [$clog2(NrScaleFormats)-1:0] {
+  typedef enum logic [$clog2(NrScaleTypes)-1:0] {
     SCALE_E8M0 = 0,
     SCALE_E4M3 = 1
   } scale_formats_t;
 
-  typedef enum logic [$clog2(NrOutFormats)-1:0] {
+  typedef enum logic [$clog2(NrOutTypes)-1:0] {
     OUT_FP32 = 0
   } output_formats_t;
 

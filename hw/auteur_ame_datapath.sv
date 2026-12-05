@@ -110,7 +110,7 @@ module auteur_ame_datapath
         auteur_ame_acc_regs #(
             .NrAccRegs  ( NrAccRegs  ),
             .NrCols     ( NrCols     ),
-            .AmeUDSZ    ( AmeUDZS    ),
+            .AmeUDSZ    ( AmeUDSZ    ),
             .OutFmtWidth( OutFmtWidth)
         ) i_auteur_acc_regs (
             .clk_i  ( clk_i  ),

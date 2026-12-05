@@ -19,15 +19,17 @@ module auteur_ame
     parameter bit          MMulFallThrough = 1'b1,
     parameter bit          MoveFallThrough = 1'b1,
     parameter bit          LSUFallThrough = 1'b1,
-    parameter int unsigned ResultFifoDepth = 4
+    parameter int unsigned ResultFifoDepth = 4,
 
     // LSU Parameters
     parameter int unsigned LSUFifoDepth = 2, // the FIFOs inside the LSU
     parameter int unsigned NrBeats = 2, // FIXED, Do not change
-    parameter hci_size_parameter_t `HCI_SIZE_PARAM(tcdm) = '0
+    parameter hci_size_parameter_t `HCI_SIZE_PARAM(tcdm) = '0,
 
     // local parameters
-    localparam int unsigned NrIn = AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth // 16 elements
+    localparam int unsigned NrRows = AME_N,
+    localparam int unsigned NrCols = AME_N,
+    localparam int unsigned NrIn = AME_N * AME_UDSZ / auteur_dtypes::BaseElementWidth, // 16 elements
     localparam int unsigned RowDataWidth = AME_N * AME_UDSZ,                          // 64 bit
     localparam int unsigned RowScaleWidth = NrIn / auteur_dtypes::BlockSize  * auteur_dtypes::ScaleWidth, // 8 bit
     localparam int unsigned WideWordWidth = RowDataWidth + RowScaleWidth,             
@@ -37,8 +39,8 @@ module auteur_ame
     localparam int unsigned MRegScaleWidth = AME_N * RowScaleWidth,     // 32 bit
     localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth, // 288 bit
 
-    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32 * 32,  // 160  bit
-    parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
+    parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32) * 32,  // 160  bit
+    parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats           // 128  bit
 )(
     input logic clk_i,
     input logic rst_ni,
@@ -73,7 +75,7 @@ module auteur_ame
     // Result Interface
     output  logic   x_result_valid_o,
     input   logic   x_result_ready_i,
-    output  x_result_t  x_result_o
+    output  x_result_t  x_result_o,
 
     
     // Memory interface
@@ -177,7 +179,7 @@ auteur_ame_controller #(
     .load_done_sel_i    ( load_done_sel     ),
 
     .store_done_i       ( store_done        ),
-    .store_done_sel_i   ( store_done_sel    ),
+    .store_done_sel_i   ( store_done_sel    )
 );
 
 

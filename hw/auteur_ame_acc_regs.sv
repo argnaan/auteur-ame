@@ -66,7 +66,7 @@ module auteur_ame_acc_regs
             assign acc_r_data_o[c] = acc_regs_q[acc_sel_i][c][OutFmtWidth-1:OutFmtWidth-AmeUDSZ];
         end
     end else begin 
-        acc_r_data_o = acc_regs_q[acc_sel_i];
+        assign acc_r_data_o = acc_regs_q[acc_sel_i];
     end
 
 

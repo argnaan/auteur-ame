@@ -15,9 +15,8 @@ module auteur_ame_controller
     parameter bit          MMulFallThrough = 1'b1,
     parameter bit          MoveFallThrough = 1'b1,
     parameter bit          LSUFallThrough = 1'b1,
-
-    parameter int unsigned ResultFifoDepth = 4
-    localparam int unsigned RegStatusMaxPendingReads = 2*MMulQueueDepth + MoveQueueDepth + LSUQueueDepth,
+    parameter int unsigned ResultFifoDepth = 4,
+    localparam int unsigned RegStatusMaxPendingReads = 2*MMulQueueDepth + MoveQueueDepth + LSUQueueDepth
 )(
     input logic clk_i,
     input logic rst_ni,
@@ -320,7 +319,7 @@ assign move_ctrl_valid_o = move_queue_pop;
 
 assign lsu_queue_push = dispatch_handshake & (queue_dest == QUEUE_LSU) & ~unsupported ;
 
-assign lsu_queue_pop = ~lsu_crtl_valid_o & lsu_ctrl_ready_i;
+assign lsu_queue_pop = ~lsu_ctrl_valid_o & lsu_ctrl_ready_i;
 
 assign lsu_queue_in = '{
     load_or_store: (dispatch_op == OP_MSS_1R), // 0=load, 1=store

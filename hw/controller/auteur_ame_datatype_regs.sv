@@ -26,12 +26,12 @@ module auteur_ame_datatype_regs
 );
 
 // signal
-logic m_set_type_unsupported ;
-logic acc_set_type_unsupported ;
+logic m_set_type_unsupported;
+logic acc_set_type_unsupported;
 
 // datatype registers
-logic [NrMRegs-1:0][cf_math_pkg::(NrInFormats)-1:0]     dt_m_data_d, dt_m_data_q;
-logic [NrMRegs-1:0][cf_math_pkg::(NrScaleFormats)-1:0]  dt_m_scale_d, dt_m_scale_q;
+logic [NrMRegs-1:0][cf_math_pkg::idx_width(NrInFormats)-1:0]     dt_m_data_d, dt_m_data_q;
+logic [NrMRegs-1:0][cf_math_pkg::idx_width(NrScaleFormats)-1:0]  dt_m_scale_d, dt_m_scale_q;
 logic [NrMRegs-1:0]                                     dt_m_is_block_scaled_d, dt_m_is_block_scaled_q;
 logic [NrAccRegs-1:0][cf_math_pkg::idx_width(NrOutFormats)-1:0]  dt_acc_d, dt_acc_q;
 

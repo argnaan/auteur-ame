@@ -7,7 +7,7 @@ packages:
     dependencies:
     - common_cells
   auteur:
-    revision: 072341169e2a6c779f09783d960b9dba2d9f0c4e
+    revision: edb64867f74d7f9f435f20378f6c265cdd257519
     version: null
     source:
       Git: https://github.com/argnaan/auteur.git
