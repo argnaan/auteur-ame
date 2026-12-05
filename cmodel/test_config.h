@@ -8,18 +8,23 @@
 #define TEST_M 64   // must be multiple of AME_N
 #define TEST_K 64   // must be multiple of TEST_BLOCK_SIZE
 
-#define TEST_INPUT_DATATYPE NVFP4
+#define TEST_INPUT_DATATYPE MX8
 #define TEST_OUTPUT_DATATYPE FP16
 
 // avaiable formats
 #define MX4 1
 #define INT4 2
 #define NVFP4 3
-#define FP16 4
+#define MX8 4
+#define FP16 5
 
 // derived parameters
 #if TEST_INPUT_DATATYPE == MX4
     #define TEST_INPUT_DATATYPE_SIZE 4
+    #define TEST_SCALE_DATATYPE_SIZE 8
+    #define TEST_BLOCK_SIZE 32
+#elif TEST_INPUT_DATATYPE == MX8
+    #define TEST_INPUT_DATATYPE_SIZE 8
     #define TEST_SCALE_DATATYPE_SIZE 8
     #define TEST_BLOCK_SIZE 32
 #elif TEST_INPUT_DATATYPE == NVFP4

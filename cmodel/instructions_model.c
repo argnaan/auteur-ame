@@ -34,6 +34,12 @@ void ame_msettype(mat_reg_t *mreg, int datatype_code){
             mreg->datatype.block_size = 16;
             mreg->datatype.scale_size = 8;
             break;
+        case MX8:
+            mreg->datatype.size = 8;
+            mreg->datatype.is_block_scaled = 1;
+            mreg->datatype.block_size = 16;
+            mreg->datatype.scale_size = 8;
+            break;
         case FP16:
             mreg->datatype.size = 16;
             mreg->datatype.is_block_scaled = 0;

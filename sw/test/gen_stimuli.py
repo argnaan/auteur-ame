@@ -1,0 +1,174 @@
+# Copyright 2026 ETH Zurich and University of Bologna.
+# Solderpad Hardware License, Version 0.51, see LICENSE for details.
+# SPDX-License-Identifier: SHL-0.51
+
+# Author: Andrea Argnani
+
+import numpy as np
+import argparse
+
+AME_N = 4
+AME_UDSZ = 16
+HW_BIT_BLOCK_SIZE = 64              # it means the block size is 16 for 4 bit data, 8 for 8 bit data.
+HW_NR_BLOCKS = (AME_UDSZ * AME_N) // HW_BIT_BLOCK_SIZE 
+
+class QuantFormat:
+    def __init__(self, name, data_bits, block_size,
+                 data_to_code, data_to_float,
+                 scale_to_code, scale_to_float):
+        self.name = name
+        self.data_size = data_bits
+        self.block_size = block_size
+        self.data_to_code = data_to_code
+        self.data_to_float = data_to_float
+        self.scale_to_code = scale_to_code
+        self.scale_to_float = scale_to_float
+
+
+E2M1_LUT = np.array([
+     0.0,  0.5,  1.0,  1.5,  2.0,  3.0,  4.0,  6.0,
+], dtype=np.float32)
+
+def e4m3_to_float(c):
+    e = (c >> 3) & 0xF
+    m = c & 7
+    res = (m / 8) * 2.0**-6 if e==0 else (1 + m / 8) * 2.0**(e - 7)
+    return (-res if (c & 0x80) else res)
+
+def e2m1_to_float(c):
+    v = E2M1_LUT[c & 0x7]
+    return -v if (c & 0x8) else v
+
+def e8m0_to_float(c):
+    if c == 0:
+        return 0.0
+    elif c == 255:
+        return float('inf')
+    else:
+        return 2.0**(c - 127)
+
+def float_to_e2m1(f): # LUT search 
+    idx = np.argmin(np.abs(E2M1_LUT - np.abs(f)[..., None]), axis=-1)
+    neg = (f < 0) & (idx != 0)
+    return (idx + 8*neg).astype(np.uint8)
+
+def float_to_e4m3(f):  # search for closest value in all 128 possibile
+    all_codes = np.arange(0x01, 0x7F)
+    all_vals = np.array([e4m3_to_float(c) for c in all_codes])
+    match_idx = np.argmin(np.abs(all_vals -f))
+    return int(all_codes[match_idx])
+    
+def float_to_e8m0(f):
+    exp = np.round(np.log2(np.abs(f)))
+    return int(np.clip(exp + 127, 1, 254))
+
+FORMATS = {
+    "mxfp4": QuantFormat("mxfp4", 4, 32, float_to_e2m1, e2m1_to_float, float_to_e8m0, e8m0_to_float),
+    "nvfp4": QuantFormat("nvfp4", 4, 16, float_to_e2m1, e2m1_to_float, float_to_e4m3, e4m3_to_float),
+}
+
+def dequant(data, scale, in_fmt):
+    d = np.array([[in_fmt.data_to_float(c) for c in row] for row in data], dtype=np.float32)
+    s = np.array([[in_fmt.scale_to_float(c) for c in row] for row in scale], dtype=np.float32)
+    return d * np.repeat(s, in_fmt.block_size, axis=1)
+
+def quantize(a, in_fmt):
+    R, K = a.shape
+    blocks = a.reshape(R, K // in_fmt.block_size, in_fmt.block_size)
+    amax = np.abs(blocks).max(axis=-1)
+    amax[amax == 0] = 6.0                              
+    s = amax / 6.0                                     
+
+    # get scale codes
+    scale_codes = np.vectorize(in_fmt.scale_to_code)(s)
+    # get scale values after codes approximation
+    s_q = np.vectorize(in_fmt.scale_to_float)(scale_codes)
+    # get data codes after scaling by the quantized scale values
+    data_codes = in_fmt.data_to_code(blocks / s_q[..., None]).reshape(R, K)
+    return data_codes, scale_codes
+
+def pack_words(vals, dt_size):
+    per_word = 32 // dt_size
+    v = np.asarray(vals, dtype=np.uint64).reshape(-1, per_word)
+    shifts = np.arange(per_word, dtype=np.uint64) * np.uint64(dt_size)
+    return np.bitwise_or.reduce(v << shifts, axis=1)
+
+def pack_tiles(data_tiles, scale_tiles, dt_size):
+    words = []
+    for m in range(data_tiles.shape[0]):
+        for k in range(data_tiles.shape[1]):
+            words += list(pack_words(data_tiles[m, k], dt_size))
+            words += list(pack_words(scale_tiles[m, k], 8))
+    return words
+
+
+def write_array_packed(f, name, words):
+    f.write(f"const uint32_t {name}[{len(words)}] = {{\n")
+    for i in range(0, len(words), 8):
+        f.write("    " + ", ".join(f"0x{int(w):08X}" for w in words[i:i+8]) + ",\n")
+    f.write("};\n\n")
+
+def write_array_float(f, name, vals):
+    f.write(f"const float {name}[{len(vals)}] = {{\n")
+    for i in range(0, len(vals), 8):
+        f.write("    " + ", ".join(f"{float(v):.8f}f" for v in vals[i:i+8]) + ",\n")
+    f.write("};\n\n")
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate matrix data")
+    parser.add_argument("--in_fmt", choices=list(FORMATS.keys()), default="nvfp4", help="Input format")
+    parser.add_argument("--M", type=int, default=32, help="M dimension")
+    parser.add_argument("--N", type=int, default=32, help="N dimension")
+    parser.add_argument("--K", type=int, default=32, help="K dimension")
+    parser.add_argument("--out_file", type=str, default="matrix_data.h", help="Output file name")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed")
+
+    args = parser.parse_args()
+
+    M, N, K = args.M, args.N, args.K
+    in_fmt = FORMATS[args.in_fmt]
+
+    # TODO: add assertion on input
+
+    rng = np.random.RandomState(args.seed)
+    
+    # Generate random matrixes, quantize them and get the scale values
+    x_data, x_scale = quantize(rng.normal(0, 1, (M, K)), in_fmt)
+    w_data, w_scale = quantize(rng.normal(0, 1, (N, K)), in_fmt)
+
+
+    # Compute the expected output matrix Z considering the quantization and scaling
+    z_expected =  dequant(x_data, x_scale, in_fmt) @ \
+                  dequant(w_data, w_scale, in_fmt).T
+    
+
+    # Re-arrange data to a tile-major format
+    pack_factor = AME_UDSZ // in_fmt.data_size
+    tile_M_size = AME_N
+    tile_N_size = AME_N
+    tile_K_size = AME_N * pack_factor
+    scale_repetition = in_fmt.block_size // (HW_BIT_BLOCK_SIZE // in_fmt.data_size)
+    scale_per_row = K // in_fmt.block_size * scale_repetition
+
+    x_data_tiles = x_data.reshape(M // tile_M_size, tile_M_size, K // tile_K_size, tile_K_size).transpose(0, 2, 1, 3)
+    w_data_tiles = w_data.reshape(N // tile_N_size, tile_N_size, K // tile_K_size, tile_K_size).transpose(0, 2, 1, 3)
+
+    z_expected_tiles = z_expected.reshape(M // tile_M_size, tile_M_size, N // tile_N_size, tile_N_size).transpose(0, 2, 1, 3)
+    
+    scale_repeated_x = np.repeat(x_scale, scale_repetition, axis=1)
+    scale_repeated_w = np.repeat(w_scale, scale_repetition, axis=1)
+    x_scale_tiles = scale_repeated_x.reshape(M // tile_M_size, tile_M_size, scale_per_row // HW_NR_BLOCKS, HW_NR_BLOCKS).transpose(0, 2, 1, 3)
+    w_scale_tiles = scale_repeated_w.reshape(N // tile_N_size, tile_N_size, scale_per_row // HW_NR_BLOCKS, HW_NR_BLOCKS).transpose(0, 2, 1, 3)
+
+    with open(args.out_file, "w") as f:
+        f.write("// This file is auto-generated by sw/scripts/gen_stimuli.py\n\n")
+        f.write("#ifndef MATRIX_DATA_H\n#define MATRIX_DATA_H\n\n#include <stdint.h>\n\n")
+        f.write(f"#define IN_FMT {in_fmt.name.upper()}\n\n") 
+        f.write(f"#define M {M}\n#define N {N}\n#define K {K}\n\n")
+        write_array_packed(f, "matX", pack_tiles(x_data_tiles, x_scale_tiles, in_fmt.data_size))
+        write_array_packed(f, "matW", pack_tiles(w_data_tiles, w_scale_tiles, in_fmt.data_size))
+        write_array_float(f, "matZ_gold", z_expected_tiles.flatten())
+        f.write("#endif\n")
+
+if __name__ == "__main__":
+    main()

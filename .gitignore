@@ -1,3 +1,6 @@
 # Object files
 *.o
-golden_model/build/*
+golden_model/build/
+
+# Bender files
+.bender/
