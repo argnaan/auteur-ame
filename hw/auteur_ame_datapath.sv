@@ -102,6 +102,51 @@ module auteur_ame_datapath
     assign z_valid_o = &ce_z_valid;
     assign z_sel_delayed_o = z_sel_delayed;
 
+    
+    // bit permutation
+    logic [NrRows-1:0][NrIn-1:0][BaseInFmtWidth-1:0]    x_data_perm;
+    logic [NrRows-1:0][NrBlocks-1:0][ScaleFmtWidth-1:0] x_scale_perm;
+    logic [NrCols-1:0][NrIn-1:0][BaseInFmtWidth-1:0]    w_data_perm;
+    logic [NrCols-1:0][NrBlocks-1:0][ScaleFmtWidth-1:0] w_scale_perm;
+    
+    for(genvar r = 0; r < NrRows; r++) begin : gen_x_permute
+        auteur_ame_bit_permute #(
+            .Bypass         ( 0                             ),
+            .NrChunks       ( NrIn / MaxInWidth             ),
+            .ChunkWidth     ( BaseInFmtWidth * MaxInWidth   ),
+            .NrBlocks       ( NrBlocks                      ),
+            .ScaleWidth     ( ScaleFmtWidth                 ),    
+            .NrInFormats    ( NrInFormats                   ),   
+            .NrScaleFormats ( NrScaleFormats                )
+        ) i_auteur_ame_bit_permute_x (
+            .data_i     ( x_data[r]                     ),
+            .in_fmt_i   ( mmul_ctrl_i.fmt_cfg.in_fmt    ),
+            .data_o     ( x_data_perm[r]                ),
+            .scale_i    ( x_scale[r]                    ),
+            .scale_fmt_i( mmul_ctrl_i.fmt_cfg.scale_fmt ),
+            .scale_o    ( x_scale_perm[r]               )
+        );
+    end
+
+    for(genvar c = 0; c < NrCols; c++) begin : gen_w_permute
+        auteur_ame_bit_permute #(
+            .Bypass         ( 0                             ),
+            .NrChunks       ( NrIn / MaxInWidth             ),
+            .ChunkWidth     ( BaseInFmtWidth * MaxInWidth   ),
+            .NrBlocks       ( NrBlocks                      ),
+            .ScaleWidth     ( ScaleFmtWidth                 ),    
+            .NrInFormats    ( NrInFormats                   ),   
+            .NrScaleFormats ( NrScaleFormats                )
+        ) i_auteur_ame_bit_permute_w (
+            .data_i     ( w_data[c]                     ),
+            .in_fmt_i   ( mmul_ctrl_i.fmt_cfg.in_fmt    ),
+            .data_o     ( w_data_perm[c]                ),
+            .scale_i    ( w_scale[c]                    ),
+            .scale_fmt_i( mmul_ctrl_i.fmt_cfg.scale_fmt ),
+            .scale_o    ( w_scale_perm[c]               )
+        );
+    end
+
     // instantiate CEs and AccRegs
 
     for(genvar r = 0; r < NrRows ; r++) begin : gen_row
@@ -168,12 +213,12 @@ module auteur_ame_datapath
                 .cfg_i       ( mmul_ctrl_i.fmt_cfg  ),
 
                 .in_valid_i     ( mmul_ctrl_valid_i ),
-                .w_i            ( w_data[c]         ),
-                .x_i            ( x_data[r]         ),
+                .x_i            ( x_data_perm[r]         ),
+                .w_i            ( w_data_perm[c]         ),
         
                 .scale_valid_i  ( mmul_ctrl_valid_i ), 
-                .x_scale_i      ( x_scale[r]    ),
-                .w_scale_i      ( w_scale[c]    ),
+                .x_scale_i      ( x_scale_perm[r]    ),
+                .w_scale_i      ( w_scale_perm[c]    ),
 
                 .y_valid_i  ( mmul_ctrl_valid_i ),
                 .y_i        ( ce_y[c]    ),

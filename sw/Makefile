@@ -5,7 +5,7 @@
 # Author: Andrea Argnani
 
 # Test parameters
-IN_FMT   ?= nvfp4 # options: nvfp4
+IN_FMT   ?= nvfp4 # options: nvfp4 or mxfp4
 M        ?= 4
 N        ?= 4
 K        ?= 16
@@ -26,9 +26,9 @@ OBJCOPY  := $(GCC_BIN)/riscv64-unknown-elf-objcopy
 OBJDUMP  := $(LLVM_BIN)/llvm-objdump
 
 # Architecture, ABI and target
-ARCH_CC  ?= rv32imfc_ztt
-ARCH_LD	 ?= rv32imfc		# standard gcc linker does not support ztt
-ABI      ?= ilp32f
+ARCH_CC  ?= rv32imc_ztt
+ARCH_LD	 ?= rv32imc		# standard gcc linker does not support ztt
+ABI      ?= ilp32
 TARGET   := riscv32-unknown-elf
 
 # Files & directories
@@ -42,9 +42,9 @@ STIM_DATA  := $(BUILD)/stim_data.txt
 ZTT_PROFILE ?= clang-runtime-u16-m16-a16
 
 # Flags
-OPT      ?= -O3
+OPT      ?= -O2
 CFLAGS   := --target=$(TARGET) -march=$(ARCH_CC) -mztt-profile=$(ZTT_PROFILE) $(OPT) -mabi=$(ABI) -mno-relax \
-			-O2 -g -Wall -isystem $(GCC_DIR)/riscv64-unknown-elf/include -Iinclude -Itest
+			 -g -Wall -isystem $(GCC_DIR)/riscv64-unknown-elf/include -Iinclude -Itest
 ASFLAGS  := --target=$(TARGET) -march=$(ARCH_CC) -mabi=$(ABI) -mno-relax -g
 LDFLAGS  := -march=$(ARCH_LD) -mabi=$(ABI) -mno-relax -nostartfiles -nostdlib -Tbsp/link.ld -lgcc
 
@@ -52,7 +52,7 @@ LDFLAGS  := -march=$(ARCH_LD) -mabi=$(ABI) -mno-relax -nostartfiles -nostdlib -T
 
 all: $(STIM_INSTR) $(STIM_DATA) $(DUMP)
 
-test/matrix_data.h: test/gen_stimuli.py
+test/matrix_data.h: test/gen_matrix_data.py
 	$(PYTHON) $< --in_fmt $(IN_FMT) --M $(M) --N $(N) --K $(K) --seed $(SEED) --out_file $@
 
 $(BUILD)/main.o: test/main.c test/matrix_data.h

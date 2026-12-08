@@ -319,7 +319,7 @@ assign move_ctrl_valid_o = move_queue_pop;
 
 assign lsu_queue_push = dispatch_handshake & (queue_dest == QUEUE_LSU) & ~unsupported ;
 
-assign lsu_queue_pop = ~lsu_ctrl_valid_o & lsu_ctrl_ready_i;
+assign lsu_queue_pop = lsu_ctrl_valid_o & lsu_ctrl_ready_i;
 
 assign lsu_queue_in = '{
     load_or_store: (dispatch_op == OP_MSS_1R), // 0=load, 1=store

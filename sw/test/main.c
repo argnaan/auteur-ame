@@ -8,24 +8,38 @@
 
 #include "auteur_ame.h"
 #include "tinyprintf.h"
-
+#include "stats.h"
 #include "matrix_data.h"
 
 #define RESULT_ADDR 0x80000000
 
+#ifdef NO_PRINT
+    #define PRINT(...) ((void)0)
+#else
+    #define PRINT(...) tfp_printf(__VA_ARGS__)
+#endif
+
 uint16_t matZ [M*N];
 
-float bf16_to_float(uint16_t bf16){
-    uint32_t f32 = ((uint32_t)bf16) << 16;
-    return *((float*)&f32);
-}
-
-int check_results(uint16_t* mat_test, float* mat_gold, int dim, float threshold){
+int check_results(const uint16_t* mat_test, const uint16_t* mat_gold, int dim, int max_ulp){
     int errors = 0;
     for (int i=0; i<dim; i++){
-        float diff = bf16_to_float(mat_test[i]) - mat_gold[i];
-        if(diff < 0) diff = -diff;
-        if(diff > threshold) errors++;
+        uint16_t a = mat_test[i];
+        uint16_t b = mat_gold[i];
+
+        // zero check
+        if ((a & 0x7FFF) == 0 && (b & 0x7FFF) == 0) continue;
+
+        // NaN Check
+        int a_nan = ((a & 0x7F80) == 0x7F80) && ((a & 0x007F) != 0);
+        
+        int diff = (int)a - (int)b;
+        if (diff < 0) diff = -diff; 
+        
+        if(a_nan || diff > max_ulp){
+            PRINT("Error at index %d: test=0x%08x, gold=0x%08x\n", i, a, b);
+            errors++;
+        }
     }
     return errors;
 }
@@ -87,13 +101,21 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
 
 
 int main(){
-    tfp_printf("Starting test...\n");
+    uint32_t errors;
+    uint32_t cycles, instr;
 
+    PRINT("\n\n\nStarting test\n");
+
+    init_stats();
     matmul_1x1((uint32_t*)matX, (uint32_t*)matW, matZ, M, N, K);
+    cycles = read_cycles();
+    instr = read_instr();
 
-    int errors = check_results(matZ, (float*)matZ_gold, M*N, 0.01f);
-    tfp_printf("Test completed with: %d errors\n", errors);
-
+    PRINT("MMUl done. Starting check\n");
+    errors = check_results(matZ, matZ_gold, M*N, 0);
+    
+    PRINT("Test completed with %u errors\n", errors);
+    PRINT("Cycles: %u, Instructions: %u\n\n", cycles, instr);
     *((volatile uint32_t*)RESULT_ADDR) = (uint32_t)errors;    
     return errors;
 }

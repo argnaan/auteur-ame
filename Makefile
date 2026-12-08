@@ -29,24 +29,20 @@ VOPT_ARGS ?= +acc -suppress 7061
 
 ifeq ($(GUI),1)
 	VSIM_FLAGS := -gui -voptargs="+acc+/auteur_ame_tb_wrap/i_auteur_ame_tb/i_dut/i_auteur_ame."
-	ifneq ($(wildcard $(VSIM_DIR)/wave.do),)
-		VSIM_DO    := -do "do wave.do; run -all"
-	else
-		VSIM_DO    := -do "run -all"
-	endif	
+	VSIM_DO   :=  		
 else
 	VSIM_FLAGS := -c
 	VSIM_DO    := -do "run -all; quit -f"
 endif
 
-.PHONY: all sw compile_rtl sim clean_sw clean_rtl clean
+.PHONY: all sw hw sim clean_sw clean_hw clean
 
-all: sw compile_rtl sim
+all: sw hw sim
 
 sw:
 	$(MAKE) -C $(SW_DIR)
 
-compile_rtl:
+hw:
 	@mkdir -p $(VSIM_DIR)
 	$(BENDER) script vsim $(BENDER_TARGET) --vlog-arg="$(VLOG_ARGS)" > $(VSIM_DIR)/compile_rtl.tcl
 	cd $(VSIM_DIR) && $(VSIM) -c -do "source compile_rtl.tcl; quit"
@@ -59,7 +55,10 @@ sim:
 clean_sw:
 	$(MAKE) -C $(SW_DIR) clean
 
-clean_rtl:
-	rm -rf $(VSIM_DIR)
+clean_hw:
+	rm -rf $(VSIM_DIR)/work
+	rm -f $(VSIM_DIR)/compile_rtl.tcl
+	rm -f $(VSIM_DIR)/vsim.wlf
+	rm -f $(VSIM_DIR)/transcript
 
-clean: clean_sw clean_rtl
+clean: clean_sw clean_hw

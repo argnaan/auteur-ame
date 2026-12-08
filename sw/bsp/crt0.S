@@ -18,6 +18,9 @@ _start:
   # Enabling CV32E40P mstatus.MIE
   li      t0, 0x1
   csrrs   zero, mstatus, t0
+  # Enabling FPU
+  # li      t0, 0x6000
+  # csrrs   zero, mstatus, t0
   # Enabling CV32E40P SW interrupt (mie[3])
   li      t0, 0x8
   csrrs   zero, mie, t0

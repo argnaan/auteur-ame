@@ -31,6 +31,7 @@ sources:
     - hw/lsu/hci_core_sink_ext_addr.sv
     - hw/lsu/auteur_ame_lsu.sv
     - hw/auteur_ame_mrf.sv
+    - hw/auteur_ame_bit_permute.sv
     - hw/auteur_ame_acc_regs.sv
     - hw/auteur_ame_datapath.sv
     - hw/auteur_ame.sv
