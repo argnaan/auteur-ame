@@ -183,8 +183,8 @@ hci_core_mux_ooo #(
     .rst_ni ( rst_ni ),
     .clear_i    ( 1'b0 ),
 
-    .priority_force_i ( 1'b0 ),
-    .priority_i       ( 'b0  ),
+    .priority_force_i ( 1'b0    ),
+    .priority_i       ( 2'b00   ),
 
     .in ( tcdm_mux_in ),
     .out( tcdm )

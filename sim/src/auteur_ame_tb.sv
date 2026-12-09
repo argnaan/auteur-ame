@@ -33,8 +33,8 @@ module auteur_ame_tb
   localparam int unsigned MP = DW/32;
   localparam int unsigned MEMORY_SIZE = 192*1024;
   localparam int unsigned STACK_MEMORY_SIZE = 192*1024;
-  localparam int unsigned PULP_XPULP = 1;
-  localparam int unsigned FPU = 1;
+  localparam int unsigned PULP_XPULP = 0;      // Do not use XPULP. Its instruction space collides with the AME one 
+  localparam int unsigned FPU = 0;
   localparam int unsigned PULP_ZFINX = 0;
   localparam logic [31:0] BASE_ADDR = 32'h1c000000;
   localparam logic [31:0] HWPE_ADDR_BASE_BIT = 20;
@@ -325,13 +325,14 @@ module auteur_ame_tb
 
   initial begin
     integer id;
-    int cnt_rd = 0, cnt_wr = 0;
+    automatic int cnt_rd = 0;
+    automatic int cnt_wr = 0;
 
     if (!$value$plusargs("STIM_INSTR=%s", stim_instr)) stim_instr = DEFAULT_STIM_INSTR;
     if (!$value$plusargs("STIM_DATA=%s", stim_data)) stim_data = DEFAULT_STIM_DATA;
 
     test_mode = 1'b0;
-    core_boot_addr = 32'h1C000084;
+    core_boot_addr = 32'h1C000080;
 
     // Load instruction and data memory
     $readmemh(stim_instr, auteur_ame_tb.i_dummy_imemory.memory);

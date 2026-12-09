@@ -4,27 +4,42 @@
 
 // Author: Andrea Argnani
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stdint.h>
 
 #include "auteur_ame.h"
+#include "tinyprintf.h"
+#include "stats.h"
 #include "matrix_data.h"
 
 #define RESULT_ADDR 0x80000000
 
+#ifdef NO_PRINT
+    #define PRINT(...) ((void)0)
+#else
+    #define PRINT(...) tfp_printf(__VA_ARGS__)
+#endif
+
 uint16_t matZ [M*N];
 
-float bf16_to_float(uint16_t bf16){
-    uint32_t f32 = ((uint32_t)bf16) << 16;
-    return *((float*)&f32);
-}
-
-int check_results(uint16_t* mat_test, float* mat_gold, int dim, float threshold){
+int check_results(const uint16_t* mat_test, const uint16_t* mat_gold, int dim, int max_ulp){
     int errors = 0;
     for (int i=0; i<dim; i++){
-        float diff = bf16_to_float(mat_test[i]) - mat_gold[i];
-        if(diff < 0) diff = -diff;
-        if(diff > threshold) errors++;
+        uint16_t a = mat_test[i];
+        uint16_t b = mat_gold[i];
+
+        // zero check
+        if ((a & 0x7FFF) == 0 && (b & 0x7FFF) == 0) continue;
+
+        // NaN Check
+        int a_nan = ((a & 0x7F80) == 0x7F80) && ((a & 0x007F) != 0);
+        
+        int diff = (int)a - (int)b;
+        if (diff < 0) diff = -diff; 
+        
+        if(a_nan || diff > max_ulp){
+            PRINT("Error at index %d: test=0x%08x, gold=0x%08x\n", i, a, b);
+            errors++;
+        }
     }
     return errors;
 }
@@ -64,7 +79,7 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
     for (int m=0; m<dimM; m += ame_n){
         uint32_t* ptr_W_n_base = w;
         for (int n=0; n<dimN; n+= ame_n){
-            asm volatile("mzero acc0");
+            asm volatile("mzero.2d.acc acc0");
             uint32_t* ptr_X = ptr_X_m_base;
             uint32_t* ptr_W = ptr_W_n_base;
             for(int k=0; k<dimK; k+=ame_n*pack_factor){
@@ -74,8 +89,8 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
                 ptr_W += tile_size;
                 asm volatile("mmulbtacc.2d acc0, m0, m1");
             }
-            asm volatile("mmove.m.a m2, acc0");
-            asm volatile("mst.1r m2, %0" : : "r"(ptr_Z_base): "memory");
+            asm volatile("mmov.m.a m2, acc0");
+            asm volatile("mss.1r m2, %0" : : "r"(ptr_Z_base): "memory");
             ptr_W_n_base += row_tile_size;
             ptr_Z_base += step_Z;
         }
@@ -86,13 +101,21 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int di
 
 
 int main(){
-    tfp_printf("Starting test...\n");
+    uint32_t errors;
+    uint32_t cycles, instr;
 
-    matmul_1x1(matX, matW, matZ, M, N, K);
+    PRINT("\n\n\nStarting test\n");
 
-    int errors = check_results(matZ, matZ_gold, M*N, 0.01f);
-    tfp_printf("Test completed with: %d errors\n", errors);
+    init_stats();
+    matmul_1x1((uint32_t*)matX, (uint32_t*)matW, matZ, M, N, K);
+    cycles = read_cycles();
+    instr = read_instr();
 
+    PRINT("MMUl done. Starting check\n");
+    errors = check_results(matZ, matZ_gold, M*N, 0);
+    
+    PRINT("Test completed with %u errors\n", errors);
+    PRINT("Cycles: %u, Instructions: %u\n\n", cycles, instr);
     *((volatile uint32_t*)RESULT_ADDR) = (uint32_t)errors;    
     return errors;
 }
