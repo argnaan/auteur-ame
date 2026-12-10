@@ -7,6 +7,9 @@ cmodel/build/
 # sw build
 sw/build/
 
+# test config
+sw/test/matrix_data.h
+
 # rtl build
 sim/vsim/
 

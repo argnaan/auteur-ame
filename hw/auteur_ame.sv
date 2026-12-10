@@ -22,8 +22,8 @@ module auteur_ame
     parameter int unsigned ResultFifoDepth = 4,
 
     // LSU Parameters
-    parameter int unsigned LSUFifoDepth = 2, // the FIFOs inside the LSU
-    parameter int unsigned NrBeats = 2, // FIXED, Do not change
+    parameter int unsigned LSUFifoDepth = 4, // depth of the FIFOs INSIDE the LSU
+    parameter int unsigned NrBeats = 2,      // FIXED, Do not change
     parameter hci_size_parameter_t `HCI_SIZE_PARAM(tcdm) = '0,
 
     // local parameters

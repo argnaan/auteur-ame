@@ -48,7 +48,9 @@ _start:
   mv    s0, a0
 
   /* If program returns from main, call exit routine */
-  mv   a0, s0
+  li    t0, 0x80000000 // result address in the testbench
+  sw    s0, 0(t0)
+  mv    a0, s0
   wfi
 
   .global _init

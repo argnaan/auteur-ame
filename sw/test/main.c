@@ -10,8 +10,8 @@
 #include "tinyprintf.h"
 #include "stats.h"
 #include "matrix_data.h"
+#include "matmul.h"
 
-#define RESULT_ADDR 0x80000000
 
 #ifdef NO_PRINT
     #define PRINT(...) ((void)0)
@@ -44,70 +44,24 @@ int check_results(const uint16_t* mat_test, const uint16_t* mat_gold, int dim, i
     return errors;
 }
 
-
-int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, int dimM, int dimN, int dimK){
-    asm volatile("msettyp m0, %0" : : "r"(IN_FMT));
-    asm volatile("msettyp m1, %0" : : "r"(IN_FMT));
-    asm volatile("msettyp m2, %0" : : "r"(BF16));
-    asm volatile("asettyp acc0, %0" : : "r"(FP32));
-
+int main(){
+    uint32_t errors;
+    uint32_t cycles, instr;
+    
+    // Check the AME configuration 
     int ame_n;
     int ame_udsz;
     asm volatile("csrr %0, amenlen" : "=r"(ame_n)); 
     asm volatile("csrr %0, ameudsz" : "=r"(ame_udsz));
-
-    int in_fmt_size = (IN_FMT & 0x7F);
-    int is_block_scaled = (IN_FMT >> 19) & 0x1;
-    int block_size = ((IN_FMT >> 17) & 0x3) == 1 ? 16 : 32; // block size in bits
-    int pack_factor = ame_udsz / in_fmt_size;
-    int tile_size;
-    if(is_block_scaled) {
-        int nr_blocks = (ame_n * pack_factor + block_size - 1) / block_size;
-        tile_size = ame_n * (ame_n * ame_udsz + 8*nr_blocks); // tile size in bit
-    } else {
-        tile_size = ame_n * (ame_n * ame_udsz); // tile size in bit
+    if (ame_n != AME_N || ame_udsz != AME_UDSZ){
+        PRINT("Error: expected AME_N=%d, AME_UDSZ=%d; got from CSR: ame_n=%d, ame_udsz=%d\n", AME_N, AME_UDSZ, ame_n, ame_udsz);
+        return -1;
     }
-
-    tile_size /= 32; // tile size in uint32_t pointer increment
-    int row_tile_size = tile_size * (dimK / (ame_n * pack_factor));
-
-
-    int step_Z = ame_n * ame_n; 
-    uint32_t* ptr_X_m_base = x;
-    uint16_t* ptr_Z_base = z;
-
-    for (int m=0; m<dimM; m += ame_n){
-        uint32_t* ptr_W_n_base = w;
-        for (int n=0; n<dimN; n+= ame_n){
-            asm volatile("mzero.2d.acc acc0");
-            uint32_t* ptr_X = ptr_X_m_base;
-            uint32_t* ptr_W = ptr_W_n_base;
-            for(int k=0; k<dimK; k+=ame_n*pack_factor){
-                asm volatile("mls.1r m0, %0" : : "r"(ptr_X): "memory");
-                asm volatile("mls.1r m1, %0" : : "r"(ptr_W): "memory");
-                ptr_X += tile_size;
-                ptr_W += tile_size;
-                asm volatile("mmulbtacc.2d acc0, m0, m1");
-            }
-            asm volatile("mmov.m.a m2, acc0");
-            asm volatile("mss.1r m2, %0" : : "r"(ptr_Z_base): "memory");
-            ptr_W_n_base += row_tile_size;
-            ptr_Z_base += step_Z;
-        }
-        ptr_X_m_base += row_tile_size;
-    }
-    return 0;
-}
-
-
-int main(){
-    uint32_t errors;
-    uint32_t cycles, instr;
 
     PRINT("\n\n\nStarting test\n");
 
     init_stats();
-    matmul_1x1((uint32_t*)matX, (uint32_t*)matW, matZ, M, N, K);
+    matmul_4x4((uint32_t*)matX, (uint32_t*)matW, matZ, M, N, K);
     cycles = read_cycles();
     instr = read_instr();
 
@@ -116,6 +70,6 @@ int main(){
     
     PRINT("Test completed with %u errors\n", errors);
     PRINT("Cycles: %u, Instructions: %u\n\n", cycles, instr);
-    *((volatile uint32_t*)RESULT_ADDR) = (uint32_t)errors;    
+
     return errors;
 }

@@ -42,7 +42,7 @@ STIM_DATA  := $(BUILD)/stim_data.txt
 ZTT_PROFILE ?= clang-runtime-u16-m16-a16
 
 # Flags
-OPT      ?= -O2
+OPT      ?= -O3
 CFLAGS   := --target=$(TARGET) -march=$(ARCH_CC) -mztt-profile=$(ZTT_PROFILE) $(OPT) -mabi=$(ABI) -mno-relax \
 			 -g -Wall -isystem $(GCC_DIR)/riscv64-unknown-elf/include -Iinclude -Itest
 ASFLAGS  := --target=$(TARGET) -march=$(ARCH_CC) -mabi=$(ABI) -mno-relax -g
