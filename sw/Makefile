@@ -5,7 +5,8 @@
 # Author: Andrea Argnani
 
 # Test parameters
-IN_FMT   ?= nvfp4 # options: nvfp4 or mxfp4
+IN_FMT   ?= nvfp4 # options: nvfp4, mxfp4, mxfp8_e4m3, mxfp8_e5m2,\
+							 fp4, fp8_e4m3, fp8_e5m2, fp16, bf16
 M        ?= 4
 N        ?= 4
 K        ?= 16
