@@ -60,7 +60,7 @@ package auteur_ame_instr_pkg;
     localparam logic [31:0] ENC_FP32     = {1'b0, 5'b01000, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00100000};
     localparam logic [31:0] ENC_FP8_E4M3 = {1'b0, 5'b00100, 4'b????, 1'b0, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00001000};
     localparam logic [31:0] ENC_FP8_E5M2 = {1'b0, 5'b00101, 4'b????, 1'b1, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00001000};
-    localparam logic [31:0] ENC_FP4      = {1'b0, 5'b00010, 4'b????, 1'b0, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00000100};
+    localparam logic [31:0] ENC_FP4      = {1'b1, 5'b00010, 4'b????, 1'b0, 1'b1, 11'b000_0000_0000, 1'b1, 8'b00000100};
 
     // block-scaled datatype formats (BOSC proposed-like encoding)
     // https://lists.riscv.org/g/tech-attached-matrix-extension/attachment/943/0
