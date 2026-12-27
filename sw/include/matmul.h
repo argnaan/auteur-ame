@@ -11,7 +11,7 @@ int matmul_1x1(uint32_t* x, uint32_t* w, uint16_t* z, const uint32_t dimM, const
     asm volatile("msettyp m0, %0" : : "r"(IN_FMT));
     asm volatile("msettyp m1, %0" : : "r"(IN_FMT));
     asm volatile("msettyp m2, %0" : : "r"(BF16));
-    asm volatile("asettyp acc0, %0" : : "r"(FP32));
+    asm volatile("asettyp acc0, %0" : : "r"(BF16));
 
 
     uint32_t in_fmt_width = (IN_FMT >> 0) & 0xFF;
@@ -58,10 +58,10 @@ int matmul_2x2(uint32_t* x, uint32_t* w, uint16_t* z, const uint32_t dimM, const
     asm volatile("msettyp m6, %0" : : "r"(BF16));
     asm volatile("msettyp m7, %0" : : "r"(BF16));
     
-    asm volatile("asettyp acc0, %0" : : "r"(FP32));
-    asm volatile("asettyp acc1, %0" : : "r"(FP32));
-    asm volatile("asettyp acc2, %0" : : "r"(FP32));
-    asm volatile("asettyp acc3, %0" : : "r"(FP32));
+    asm volatile("asettyp acc0, %0" : : "r"(BF16));
+    asm volatile("asettyp acc1, %0" : : "r"(BF16));
+    asm volatile("asettyp acc2, %0" : : "r"(BF16));
+    asm volatile("asettyp acc3, %0" : : "r"(BF16));
 
     uint32_t in_fmt_width = (IN_FMT >> 0) & 0xFF;
     uint32_t is_block_scaled = (IN_FMT >> 19) & 0x1;
@@ -133,22 +133,22 @@ int matmul_4x4(uint32_t* x, uint32_t* w, uint16_t* z, const uint32_t dimM, const
     asm volatile("msettyp m8 , %0" : : "r"(BF16));
     asm volatile("msettyp m9 , %0" : : "r"(BF16));
 
-    asm volatile("asettyp acc0, %0" : : "r"(FP32));
-    asm volatile("asettyp acc1, %0" : : "r"(FP32));
-    asm volatile("asettyp acc2, %0" : : "r"(FP32));
-    asm volatile("asettyp acc3, %0" : : "r"(FP32));
-    asm volatile("asettyp acc4, %0" : : "r"(FP32));
-    asm volatile("asettyp acc5, %0" : : "r"(FP32));
-    asm volatile("asettyp acc6, %0" : : "r"(FP32));
-    asm volatile("asettyp acc7, %0" : : "r"(FP32));
-    asm volatile("asettyp acc8, %0" : : "r"(FP32));
-    asm volatile("asettyp acc9, %0" : : "r"(FP32));
-    asm volatile("asettyp acc10, %0" : : "r"(FP32));
-    asm volatile("asettyp acc11, %0" : : "r"(FP32));
-    asm volatile("asettyp acc12, %0" : : "r"(FP32));
-    asm volatile("asettyp acc13, %0" : : "r"(FP32));
-    asm volatile("asettyp acc14, %0" : : "r"(FP32));
-    asm volatile("asettyp acc15, %0" : : "r"(FP32));
+    asm volatile("asettyp acc0, %0" : : "r"(BF16));
+    asm volatile("asettyp acc1, %0" : : "r"(BF16));
+    asm volatile("asettyp acc2, %0" : : "r"(BF16));
+    asm volatile("asettyp acc3, %0" : : "r"(BF16));
+    asm volatile("asettyp acc4, %0" : : "r"(BF16));
+    asm volatile("asettyp acc5, %0" : : "r"(BF16));
+    asm volatile("asettyp acc6, %0" : : "r"(BF16));
+    asm volatile("asettyp acc7, %0" : : "r"(BF16));
+    asm volatile("asettyp acc8, %0" : : "r"(BF16));
+    asm volatile("asettyp acc9, %0" : : "r"(BF16));
+    asm volatile("asettyp acc10, %0" : : "r"(BF16));
+    asm volatile("asettyp acc11, %0" : : "r"(BF16));
+    asm volatile("asettyp acc12, %0" : : "r"(BF16));
+    asm volatile("asettyp acc13, %0" : : "r"(BF16));
+    asm volatile("asettyp acc14, %0" : : "r"(BF16));
+    asm volatile("asettyp acc15, %0" : : "r"(BF16));
 
     uint32_t in_fmt_width = (IN_FMT >> 0) & 0xFF;
     uint32_t is_block_scaled = (IN_FMT >> 19) & 0x1;

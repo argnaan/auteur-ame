@@ -56,59 +56,97 @@ localparam int unsigned RegScaleWidth = NrRows*RowScaleWidth;  // 32
 // MEMORY 
 logic [NrMRegs-1:0][NrRows-1:0][WideWordWidth-1:0] mem;
 
+
+// register write control and data  
+logic [MemRDataWidth-1:0]            lsu_w_data_d, lsu_w_data_q;
+logic [NrRows-1:0][RowDataWidth-1:0] mat_w_data_d, mat_w_data_q;
+logic [NrMRegsWidth-1:0]             mat_sel_d, mat_sel_q;
+logic                                mat_w_d, mat_w_q;
+logic                                mat_zero_d, mat_zero_q;
+assign lsu_w_data_d = lsu_w_data_i;
+assign mat_w_data_d = mat_w_data_i;
+assign mat_sel_d = mat_sel_i;
+assign mat_w_d = mat_w_valid_i;
+assign mat_zero_d = mat_zero_valid_i;
+
+always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+        lsu_w_data_q <= '0;
+        mat_w_data_q <= '0;
+        mat_sel_q <= '0;
+        mat_w_q <= 1'b0;
+        mat_zero_q <= 1'b0;
+    end else begin
+        mat_w_q    <= mat_w_d;
+        mat_zero_q <= mat_zero_d;
+
+        if ( lsu_w_valid_i ) lsu_w_data_q <= lsu_w_data_d;
+        if ( mat_w_valid_i ) mat_w_data_q <= mat_w_data_d;
+        if ( mat_w_valid_i || mat_zero_valid_i ) mat_sel_q <= mat_sel_d;
+    end
+end
+
 // Write logic
 for (genvar m = 0; m < NrMRegs; m++) begin : gen_mrf_write
     
-    logic [NrRows-1:0][RowDataWidth-1:0] wdata;
-    logic [NrRows-1:0][RowScaleWidth-1:0] wscale;
-
+    // write enable signals: refers to current cycle (d) 
     logic wen_data_high, wen_data_low;
     logic wen_scale;
+    logic mat_hit, lsu_hit;
 
-    always_comb begin
-        wdata = '0;
-        wscale = '0;
+    assign mat_hit = (mat_sel_d == m) && (mat_w_d || mat_zero_d);
+    assign lsu_hit = (lsu_w_sel_i == m) && lsu_w_valid_i;
+    
+    assign wen_data_low  = mat_hit | (lsu_hit && (lsu_w_beat_i == 0));
+    assign wen_data_high = mat_hit | (lsu_hit && (lsu_w_beat_i == 1));
+    assign wen_scale     = mat_hit | (lsu_hit && (lsu_w_beat_i == 1));
 
-        wen_data_high = 1'b0;
-        wen_data_low = 1'b0;
-        wen_scale = 1'b0;
-
-        if ( mat_w_valid_i & mat_sel_i == m) begin
-            wdata = mat_w_data_i;
-            wen_data_low = 1'b1;
-            wen_data_high = 1'b1;
-        end 
-        else if ( mat_zero_valid_i & mat_sel_i == m) begin
-            wdata = '0;
-            wscale = '0;
-            wen_data_low = 1'b1;
-            wen_data_high = 1'b1;
-            wen_scale = 1'b1;
-        end 
-        else if ( lsu_w_valid_i & lsu_w_sel_i == m) begin
-            if ( lsu_w_beat_i == 0) begin
-                wdata[NrRows/2 -1:0] = lsu_w_data_i[MemRDataWidth-32-1:0]; 
-                wen_data_low = 1'b1;
-            end 
-            else if ( lsu_w_beat_i == 1) begin
-                wdata[NrRows-1:NrRows/2] = lsu_w_data_i[MemRDataWidth-RegScaleWidth -1:0]; 
-                wscale = lsu_w_data_i[MemRDataWidth-1:MemRDataWidth-RegScaleWidth];        
-                wen_data_high = 1'b1;
-                wen_scale = 1'b1;
-            end
-        end
-    end
-
+    // write data: refers to previous cycle (q)
+    logic [NrRows-1:0][RowDataWidth-1:0] wdata;
+    logic [NrRows-1:0][RowScaleWidth-1:0] wscale;
+    for(genvar r = 0; r < NrRows; r++) begin : gen_wdata
+        assign wdata[r] = ( mat_sel_q == m && mat_w_q) ? mat_w_data_q[r] : 
+                          ( mat_sel_q == m && mat_zero_q) ? '0 : 
+                            lsu_w_data_q[(r % (NrRows/2))*RowDataWidth +: RowDataWidth];
+        assign wscale[r] = ( mat_sel_q == m && (mat_w_q || mat_zero_q) ) ? '0 : 
+                            lsu_w_data_q[NrRows/2*RowDataWidth + r*RowScaleWidth +: RowScaleWidth];
+    end    
+    logic mrf_low_clk;
+    tc_clk_gating i_mfr_low_cg (
+        .clk_i( clk_i ),
+        .en_i ( wen_data_low ), 
+        .test_en_i ( 1'b0 ),
+        .clk_o( mrf_low_clk )
+    );
     for(genvar r = 0; r < NrRows/2; r++) begin : gen_mreg_low
         always_latch begin
-            if(wen_data_low) mem[m][r][RowDataWidth-1:0] <= wdata[r];
-            if(wen_scale) mem[m][r][WideWordWidth-1: RowDataWidth] <= wscale[r];
+            if( mrf_low_clk ) mem[m][r][RowDataWidth-1:0] <= wdata[r];
         end
     end
+
+    logic mrf_high_clk;
+    tc_clk_gating i_mfr_high_cg (
+        .clk_i( clk_i ),
+        .en_i ( wen_data_high ),
+        .test_en_i ( 1'b0 ),
+        .clk_o( mrf_high_clk )
+    );
     for(genvar r = NrRows/2; r < NrRows; r++) begin : gen_mreg_high
         always_latch begin
-            if(wen_data_high) mem[m][r][RowDataWidth-1:0] <= wdata[r];
-            if(wen_scale) mem[m][r][WideWordWidth-1: RowDataWidth] <= wscale[r];
+            if(mrf_high_clk) mem[m][r][RowDataWidth-1:0] <= wdata[r];
+        end
+    end
+    
+    logic mrf_scale_clk;
+    tc_clk_gating i_mfr_scale_cg (
+        .clk_i( clk_i ),
+        .en_i ( wen_scale ),
+        .test_en_i ( 1'b0 ),
+        .clk_o( mrf_scale_clk )
+    );
+    for(genvar r = 0; r < NrRows; r++) begin : gen_mreg_scale
+        always_latch begin
+            if(mrf_scale_clk) mem[m][r][WideWordWidth-1:RowDataWidth] <= wscale[r];
         end
     end
 end

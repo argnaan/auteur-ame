@@ -228,7 +228,7 @@ auteur_ame_datapath #(
     .NrRows  ( AME_N    ),
     .NrCols  ( AME_N    ),
     .NrAccRegs ( NrAccRegs )
-    // leave default values for the other parameters
+    // default values for the other parameters
 ) auteur_ame_datapath_i (
     .clk_i  ( clk_i     ),
     .rst_ni ( rst_ni    ),

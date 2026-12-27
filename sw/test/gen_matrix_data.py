@@ -107,6 +107,16 @@ FORMATS = {
     "fp16":         QuantFormat("fp16",        16, None, (1+1023/1024)*(2**15), float_to_fp16, fp16_to_float),
 }
 
+def random_matrix(rng, shape, in_fmt, sigma=2.0):
+    R, K = shape
+    data = rng.normal(0, 1, shape)
+
+    if in_fmt.is_block_scaled:
+        # Independent random amplitude for each block
+        block_scales = np.exp(rng.normal(0, sigma, (R, K // in_fmt.block_size)))
+        data *= np.repeat(block_scales, in_fmt.block_size, axis=1)
+    return data
+
 def dequant(data, scale, in_fmt):
     d = np.array([[in_fmt.data_to_float(c) for c in row] for row in data], dtype=np.float32)
     if not in_fmt.is_block_scaled:
@@ -155,8 +165,11 @@ def write_array_packed(f, name, words):
     f.write("};\n\n")
 
 def float_to_bf16_u16(vals):
-    u32 = np.array(vals, dtype=np.float32).view(np.uint32)
-    return (u32 >> 16).astype(np.uint16)
+    u = np.asarray(vals, dtype=np.float32).view(np.uint32)
+    nan = ((u & 0x7FFFFFFF) > 0x7F800000)
+    u += 0x7FFF + ((u >> 16) & 1)
+    bf16 = (u >> 16).astype(np.uint16)
+    return bf16 | (nan.astype(np.uint16) << 6) # NaN to qNaN
 
 def write_array_u16(f, name, vals):
     f.write(f"const uint16_t {name}[{len(vals)}] = {{\n")
@@ -199,14 +212,18 @@ def main():
     M, N, K = args.M, args.N, args.K
     in_fmt = FORMATS[args.in_fmt]
 
-    # TODO: add assertion on input
+    assert M % AME_N == 0, "M must be a multiple of AME_N"
+    assert N % AME_N == 0, "N must be a multiple of AME_N"
+    if in_fmt.is_block_scaled:
+        assert K % in_fmt.block_size == 0, "K must be a multiple of the block size"
+    else:
+        assert K % (AME_N * AME_UDSZ/in_fmt.data_size) == 0, "K must be a multiple of the number of elements in a tile"
 
     rng = np.random.RandomState(args.seed)
     
     # Generate random matrixes, quantize them and get the scale values
-    x_data, x_scale = quantize(rng.normal(0, 1, (M, K)), in_fmt)
-    w_data, w_scale = quantize(rng.normal(0, 1, (N, K)), in_fmt)
-
+    x_data, x_scale = quantize(random_matrix(rng, (M, K), in_fmt), in_fmt)
+    w_data, w_scale = quantize(random_matrix(rng, (N, K), in_fmt), in_fmt)
 
     # Compute the expected output matrix Z considering the quantization and scaling
     z_expected =  dequant(x_data, x_scale, in_fmt) @ \

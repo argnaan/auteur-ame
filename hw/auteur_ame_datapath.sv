@@ -17,7 +17,6 @@ module auteur_ame_datapath
 
     parameter int unsigned NrAccRegs = auteur_ame_pkg::NrAccRegs,
 
-
     // CE parameters:
     parameter int unsigned    BaseInFmtWidth = auteur_dtypes::BaseElementWidth,
     parameter int unsigned    ScaleFmtWidth = auteur_dtypes::ScaleWidth,
@@ -32,7 +31,7 @@ module auteur_ame_datapath
     parameter int unsigned    ScaleSuperFmtManBits = auteur_encodings::ScaleSuperFmtManBits,
     parameter int unsigned    ScaleSuperFmtExpBits = auteur_encodings::ScaleSuperFmtExpBits,
     parameter bit             InManUnnorm = auteur_encodings::ElementManUnnorm,
-    parameter int unsigned    AccRoundBits = 1,
+    parameter int unsigned    AccExtraBits = 1,
     parameter dotp_pipe_cfg_t PipeCfg = '{default: '0},
     parameter int unsigned    NrInFormats = auteur_dtypes::NrElementTypes,
     parameter fp_encoding_t   InFpEncoding [NrInFormats-1:0] = auteur_dtypes::ElementTypes,
@@ -52,7 +51,13 @@ module auteur_ame_datapath
 
     parameter logic [InPackWidth-1:0][NrInFormats-1:0][31:0]       InFormatMapTable    = auteur_encodings::ElementEncodingMap,
     parameter logic [ScalePackWidth-1:0][NrScaleFormats-1:0][31:0] ScaleFormatMapTable = auteur_encodings::ScaleEncodingMap,
-    parameter logic [OutPackWidth-1:0][NrOutFormats-1:0][31:0]     OutFormatMapTable   = auteur_encodings::OutEncodingMap
+    parameter logic [OutPackWidth-1:0][NrOutFormats-1:0][31:0]     OutFormatMapTable   = auteur_encodings::OutEncodingMap,
+
+    `ifdef TARGET_NO_PACK_OPT
+        parameter bit BypassBitPermute = 1
+    `else
+        parameter bit BypassBitPermute = 0
+    `endif
 )(
     input logic clk_i,
     input logic rst_ni,
@@ -111,7 +116,7 @@ module auteur_ame_datapath
     
     for(genvar r = 0; r < NrRows; r++) begin : gen_x_permute
         auteur_ame_bit_permute #(
-            .Bypass         ( 0                             ),
+            .Bypass         ( BypassBitPermute              ),              
             .NrChunks       ( NrIn / MaxInWidth             ),
             .ChunkWidth     ( BaseInFmtWidth * MaxInWidth   ),
             .NrBlocks       ( NrBlocks                      ),
@@ -130,7 +135,7 @@ module auteur_ame_datapath
 
     for(genvar c = 0; c < NrCols; c++) begin : gen_w_permute
         auteur_ame_bit_permute #(
-            .Bypass         ( 0                             ),
+            .Bypass         ( BypassBitPermute              ),
             .NrChunks       ( NrIn / MaxInWidth             ),
             .ChunkWidth     ( BaseInFmtWidth * MaxInWidth   ),
             .NrBlocks       ( NrBlocks                      ),
@@ -193,7 +198,7 @@ module auteur_ame_datapath
                 .ScaleSuperFmtManBits (ScaleSuperFmtManBits),
                 .ScaleSuperFmtExpBits (ScaleSuperFmtExpBits),
                 .InManUnnorm (InManUnnorm),
-                .AccRoundBits (AccRoundBits),
+                .AccExtraBits (AccExtraBits),
                 .YDelay (0),
                 .ScalesDelay (0),
                 .PipeCfg (PipeCfg),

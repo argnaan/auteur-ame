@@ -10,7 +10,7 @@ VSIM_DIR ?= sim/vsim
 SW_DIR   ?= sw
 
 # Bender script options
-AUTEUR_TARGET     ?= -t 4_2_1
+AUTEUR_TARGET     ?= -t 4_2_1 -t no_pack_opt
 AUTEUR_AME_TARGET ?= -t test_auteur_ame
 CV32E40PX_TARGET  ?= -t rtl
 

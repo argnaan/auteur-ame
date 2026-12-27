@@ -127,9 +127,9 @@ always_comb begin
     // SET ACCUMULATOR DATATYPE
     if ( operation_i == OP_ASETTYP ) begin
         casez (datatype_encoding_i)
+            // ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
             // ENC_FP16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP16;
-            // ENC_BF16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_BF16;
-            ENC_FP32:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_FP32;
+            ENC_BF16:    dt_acc_d[reg_use_i.acc_rd_sel] = OUT_BF16;
             default:acc_set_type_unsupported = 1'b1;
         endcase
     end
@@ -148,11 +148,11 @@ always_comb begin
         OP_MSS_1R:          unsupported_o = 1'b0;
         OP_CSRR:            unsupported_o = 1'b0;
         OP_CSRW:            unsupported_o = 1'b0;
-        OP_MMOV_A_M:    // TODO: this only supports fp32<--bf16 move (non AME standard) 
-            unsupported_o = ~(dt_acc_q[reg_use_i.acc_rd_sel] == OUT_FP32 && dt_m_data_q[reg_use_i.m_rs0_sel] == IN_BF16);
+        OP_MMOV_A_M:  
+            unsupported_o = (dt_acc_q[reg_use_i.acc_rd_sel] != OUT_BF16) | (dt_m_data_q[reg_use_i.m_rs0_sel] != IN_BF16);
                 
-        OP_MMOV_M_A:   // TODO: this only supports bf16<--fp32 move (non AME standard) 
-            unsupported_o = ~(dt_acc_q[reg_use_i.acc_rs_sel] == OUT_FP32 && dt_m_data_q[reg_use_i.m_rd_sel] == IN_BF16);
+        OP_MMOV_M_A: 
+            unsupported_o = (dt_acc_q[reg_use_i.acc_rs_sel] != OUT_BF16) | (dt_m_data_q[reg_use_i.m_rd_sel] != IN_BF16);
         
         OP_MMULBTACC_2D:
             unsupported_o = (dt_m_data_q[reg_use_i.m_rs0_sel] != dt_m_data_q[reg_use_i.m_rs1_sel]) ||

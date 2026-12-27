@@ -8,12 +8,13 @@ package:
   name: auteur-ame
 
 dependencies:
-  auteur:       { git: "https://github.com/argnaan/auteur.git", rev: "edb6486" }
-  hci:          { git: "https://github.com/pulp-platform/hci.git", version: "2.6.3" }
+  hci:          { git: "https://github.com/pulp-platform/hci.git",          version: "2.6.3"  }
   common_cells: { git: "https://github.com/pulp-platform/common_cells.git", version: "1.39.0" }
-  cv32e40px:    { git: "https://github.com/FondazioneChipsIT/cv32e40px", rev: "7c3f59a" }
-  fpnew:        { git: "https://github.com/pulp-platform/fpnew.git", rev: "79e4531" } # ovveride cv32e40px fpnew dependency which is wrong
-                                                                                      # this is the same version in cv32e40px/rtl/vendor
+  auteur:       { git: "https://github.com/argnaan/auteur.git",             rev: "5086bf9" }
+  cv32e40px:    { git: "https://github.com/FondazioneChipsIT/cv32e40px",    rev: "7c3f59a" }
+  fpnew:        { git: "https://github.com/pulp-platform/fpnew.git",        rev: "79e4531" } # ovveride cv32e40px fpnew bender dependency which is wrong
+                                                                                             # this is the same version as cv32e40px/rtl/vendor
+  tech_cells_generic: { git: "https://github.com/pulp-platform/tech_cells_generic.git", rev: "0.2.14" }
 
 sources:
   files:

@@ -118,7 +118,7 @@ package auteur_ame_pkg;
   } scale_formats_t;
 
   typedef enum logic [$clog2(NrOutTypes)-1:0] {
-    OUT_FP32 = 0
+    OUT_BF16 = 0
   } output_formats_t;
 
 endpackage

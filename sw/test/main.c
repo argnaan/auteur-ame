@@ -37,7 +37,7 @@ int check_results(const uint16_t* mat_test, const uint16_t* mat_gold, int dim, i
         if (diff < 0) diff = -diff; 
         
         if(a_nan || diff > max_ulp){
-            PRINT("Error at index %d: test=0x%08x, gold=0x%08x\n", i, a, b);
+            PRINT("Error at index %d: test=0x%04x, gold=0x%04x\n", i, a, b);
             errors++;
         }
     }
