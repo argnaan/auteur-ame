@@ -32,7 +32,7 @@ module auteur_ame_datapath
     parameter int unsigned    ScaleSuperFmtExpBits = auteur_encodings::ScaleSuperFmtExpBits,
     parameter bit             InManUnnorm = auteur_encodings::ElementManUnnorm,
     parameter int unsigned    AccExtraBits = 1,
-    parameter dotp_pipe_cfg_t PipeCfg = '{default: '0},
+    parameter dotp_pipe_cfg_t DotpPipeCfg = '{default: '0},
     parameter int unsigned    NrInFormats = auteur_dtypes::NrElementTypes,
     parameter fp_encoding_t   InFpEncoding [NrInFormats-1:0] = auteur_dtypes::ElementTypes,
     parameter int unsigned    NrScaleFormats = auteur_dtypes::NrScaleTypes,
@@ -83,7 +83,7 @@ module auteur_ame_datapath
 );
     
     // CEs pipeline delay handling: 
-    localparam int unsigned CeDelay = get_total_delay(PipeCfg);
+    localparam int unsigned CeDelay = get_total_delay(DotpPipeCfg);
     logic [NrAccRegsWidth-1:0] z_sel_delayed;
 
     `AUTEUR_PIPE(z_sel_wb_pipe, CeDelay, logic [NrAccRegsWidth-1:0], mmul_ctrl_i.yz_sel, z_sel_delayed, mmul_ctrl_valid_i)
@@ -201,7 +201,7 @@ module auteur_ame_datapath
                 .AccExtraBits (AccExtraBits),
                 .YDelay (0),
                 .ScalesDelay (0),
-                .PipeCfg (PipeCfg),
+                .PipeCfg (DotpPipeCfg),
                 .NrInFormats (NrInFormats),
                 .InFpEncoding (InFpEncoding),
                 .NrScaleFormats (NrScaleFormats),

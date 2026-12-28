@@ -8,6 +8,7 @@
 
 module auteur_ame
     import auteur_ame_pkg::*;
+    import auteur_pkg::dotp_pipe_cfg_t;
     import core_v_xif_pkg::*;
     import hci_package::*;
 #(      
@@ -40,7 +41,30 @@ module auteur_ame
     localparam int unsigned MRegWidth = MRegDataWidth + MRegScaleWidth, // 288 bit
 
     parameter int unsigned MemRDataWidth = ((MRegWidth / NrBeats + 31 ) / 32) * 32,  // 160  bit
-    parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats           // 128  bit
+    parameter int unsigned MemWDataWidth = MRegDataWidth / NrBeats,           // 128  bit
+
+    parameter dotp_pipe_cfg_t DotpPipeCfg = '{
+        input_path: '{
+          mantissa_path: '{
+            inputs:               0, input_products:       0, scale_input_products: 0
+          },
+          exponent_path: '{
+            inputs:           0, input_products: 0, maximum_exponent: 0, final_shifts: 0
+          }
+        },
+        scale_path: '{
+          mantissa_path: '{
+            inputs:        0,
+            scale_product: 0
+          },
+          exponent_path: '{
+            inputs:        0,
+            scale_product: 0
+          }
+        },
+        accumulation:  0,
+        normalization: 2
+        }
 )(
     input logic clk_i,
     input logic rst_ni,
@@ -227,7 +251,9 @@ auteur_ame_datapath #(
     .AmeUDSZ ( AME_UDSZ ),
     .NrRows  ( AME_N    ),
     .NrCols  ( AME_N    ),
-    .NrAccRegs ( NrAccRegs )
+    .NrAccRegs ( NrAccRegs ),
+
+    .DotpPipeCfg ( DotpPipeCfg )
     // default values for the other parameters
 ) auteur_ame_datapath_i (
     .clk_i  ( clk_i     ),
